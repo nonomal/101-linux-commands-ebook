@@ -1,0 +1,80 @@
+name: Generate DevOps Weekly Digest
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every Monday at 05:43 UTC. GitHub started the 06:17 run at 15:56 on
+    # 2026-11-16, so use a quieter minute. A late start does not change the
+    # content: the generator always covers the 7 days before Monday 00:00 UTC.
+    - cron: '43 5 * * 1'
+
+concurrency:
+  group: generate-devops-weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Generate digest
+        run: pnpm devops-daily:generate-news --pr-body "$RUNNER_TEMP/digest-pr-body.md"
+
+      - name: Generate digest images
+        run: pnpm images:all
+
+      # A pull request opened with GITHUB_TOKEN does not trigger the PR
+      # workflows, so the digest branch never saw the build or link check.
+      # Run them here before the PR exists.
+      - name: Build and check links
+        run: pnpm build:fast && pnpm check-links
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Get current week and year
+        id: week
+        run: |
+          WEEK=$(date +%V)
+          YEAR=$(date +%G)
+          echo "week=$WEEK" >> $GITHUB_OUTPUT
+          echo "year=$YEAR" >> $GITHUB_OUTPUT
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: 'Add DevOps Weekly Digest - Week ${{ steps.week.outputs.week }}, ${{ steps.week.outputs.year }}'
+          branch: devops-digest/week-${{ steps.week.outputs.week }}-${{ steps.week.outputs.year }}
+          delete-branch: true
+          # build:fast regenerates feed.xml and search-index.json, and
+          # generate:images touches covers for unrelated content. Commit only
+          # the digest's own files.
+          add-paths: |
+            content/news/**
+            public/images/news/**
+          title: 'DevOps Weekly Digest - Week ${{ steps.week.outputs.week }}, ${{ steps.week.outputs.year }}'
+          # Written by the generator: source and item counts, the top 3
+          # headlines and the review line.
+          body-path: ${{ runner.temp }}/digest-pr-body.md
+          draft: false
+          labels: |
+            automated
+            news
+            digest

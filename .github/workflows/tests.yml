@@ -1,0 +1,64 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # Keep the existing type backlog visible while it is paid down incrementally.
+      - name: Report TypeScript baseline
+        continue-on-error: true
+        run: pnpm typecheck
+
+      # Keep the existing lint backlog visible while it is paid down incrementally.
+      - name: Report ESLint baseline
+        continue-on-error: true
+        run: pnpm lint
+
+      # The README sponsor block is generated from lib/sponsors.ts. This fails
+      # the build if the two drift, because a stale sponsor list is worse than
+      # none: it shows companies who have stopped paying and omits the ones who
+      # just started.
+      - name: Check the README sponsor block is current
+        run: pnpm generate:readme-sponsors --check
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Install browser for smoke tests
+        # GitHub's Ubuntu images already ship Chromium's system libraries, so when
+        # the apt mirrors are unreachable we fall back to installing only the browser.
+        run: pnpm exec playwright install --with-deps chromium || pnpm exec playwright install chromium
+
+      - name: Run browser smoke tests
+        run: pnpm test:e2e

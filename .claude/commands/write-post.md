@@ -1,0 +1,312 @@
+# Write a DevOps Daily Post
+
+Write a new blog post for DevOps Daily on the topic: $ARGUMENTS
+
+## Content Location & Format
+
+- Save as: `content/posts/<slug>.md` (kebab-case, no date prefix)
+- Format: Markdown with YAML frontmatter
+
+## Required Frontmatter
+
+```yaml
+---
+title: '<Post Title>'
+excerpt: '<1-2 sentence summary that hooks the reader and describes what they will learn>'
+category:
+  name: '<Category Name>'
+  slug: '<category-slug>'
+date: '<YYYY-MM-DD>'
+publishedAt: '<YYYY-MM-DDT09:00:00Z>'
+updatedAt: '<YYYY-MM-DDT09:00:00Z>'
+readingTime: '<N min read>'
+author:
+  name: 'DevOps Daily Team'
+  slug: 'devops-daily-team'
+featured: false
+tags:
+  - Tag1
+  - Tag2
+  - Tag3
+  - Tag4
+---
+```
+
+### Valid Categories (use only these)
+
+- Docker (docker), Kubernetes (kubernetes), Terraform (terraform), AWS (aws)
+- Linux (linux), Git (git), CI/CD (ci-cd), DevOps (devops)
+- Cloud (cloud), Python (python), Bash (bash), Networking (networking), FinOps (finops)
+
+### Frontmatter Rules
+
+- `date` and `publishedAt` use today's date
+- `readingTime` — estimate generously (posts tend toward higher read times than raw word count suggests)
+- Use 3-8 relevant tags, including the category name
+- `excerpt` should be compelling and describe what the reader will learn — avoid generic fluff
+- `featured` is optional (defaults to false) — set to true for cornerstone/flagship content
+
+## Writing Style
+
+### Opening Paragraph
+
+- Start with a strong, practical opening that frames the problem or opportunity
+- Explain WHY this topic matters in real-world DevOps scenarios
+- Mention what the reader will learn or be able to do after reading
+- No fluff — get to the point quickly
+
+### Structure Pattern
+
+Posts follow this general structure:
+
+1. **Opening paragraph** — problem framing, why it matters
+2. **TLDR section** (optional but common, `## TLDR` or `## TL;DR`) — quick summary for scanners
+3. **Prerequisites section** (`## Prerequisites`) — bulleted list of what the reader needs
+4. **Core content sections** — 3-6 major sections with `##` headers
+5. **Practical examples** — real-world code snippets, commands, and config files
+6. **Summary or best practices** — wrap-up section with key takeaways
+
+### Technical Content Rules
+
+- Use fenced code blocks with language identifiers: `dockerfile, `yaml, `bash, `python, ```hcl, etc.
+- For non-code blocks (ASCII diagrams, directory trees, plain text examples), use ```text as the language identifier
+- Include ASCII diagrams where architecture or flow visualization helps understanding
+- Show both "wrong" and "right" approaches when teaching best practices
+- Add inline comments in code to explain non-obvious lines
+- Include realistic, production-quality examples (not toy examples)
+- When showing commands, include expected output where helpful
+
+### Tone
+
+- Practical and direct — write like you're explaining to a skilled colleague
+- Avoid buzzwords and marketing speak
+- Use "you" to address the reader directly
+- Present tense: "Docker uses namespaces" not "Docker will use namespaces"
+- Confident but not dogmatic — acknowledge tradeoffs
+
+### Formatting Rules
+
+- ATX-style headers only (`#`, `##`, `###`)
+- One blank line between sections
+- Use bullet lists for prerequisites, requirements, and quick tips
+- Use numbered lists for sequential steps
+- Bold key terms on first use
+- No emojis in post content
+
+## Charts
+
+Posts can embed interactive charts with a ` ```chart ` fenced code block whose body is JSON. Use them for comparisons, before/after numbers, distributions, or anything quantitative. A malformed spec falls back to a plain code block, so it never breaks the build, but always validate the JSON.
+
+Four `type` values are supported:
+
+- **`bar`** — categorical comparison. `rows: [{ label, value, series?, tick? }]`. `series` groups bars by color and legend; optional `tick` draws a secondary marker (e.g. p95).
+- **`line`** — trend over an ordered axis. `x: [...]` labels plus `series: [{ name, data: [...], color? }]`. `data` aligns to `x` by index.
+- **`dots`** — every raw sample as a strip/beeswarm. `series: [{ name, samples: [...], median?, color? }]`.
+- **`cdf`** — cumulative percentile curves from raw samples. `series: [{ name, samples: [...], dash?, color? }]`.
+
+Common optional fields: `title`, `caption` (use it to cite sources and state assumptions), `unit` (`'$'`, `'%'`, `'ms'`, `'s'`, or a free-form suffix). Colors auto-assign from a theme-safe palette; set `color` per series only when you need specific brand colors (e.g. amber `#f59e0b` for the site accent).
+
+More options:
+
+- **`refs`** (bar and line): labeled reference lines for thresholds, e.g. `"refs": [{ "value": 200, "label": "SLO" }]`. On line charts they draw horizontally on the value axis; on bar charts, vertically. Optional `color` and `dash` per ref.
+- **`dash`** on a line series (e.g. `"dash": "6 5"`) distinguishes projected/experimental series from solid actuals; the legend shows the pattern.
+- Bar rows accept **negative values** (cost deltas, regressions); bars extend left of an automatic zero baseline.
+- Line/dot points carry hover tooltips with the exact value automatically.
+
+Example, a grouped bar comparison:
+
+```chart
+{
+  "type": "bar",
+  "title": "Monthly price for a ~2 vCPU / 8 GB instance",
+  "unit": "$",
+  "caption": "List on-demand prices, USD, June 2026. State sources and assumptions here.",
+  "rows": [
+    { "label": "Provider A", "value": 46, "series": "A" },
+    { "label": "Provider B", "value": 63, "series": "B" },
+    { "label": "Provider C", "value": 74, "series": "C" }
+  ],
+  "series": [
+    { "name": "A", "color": "#f59e0b" },
+    { "name": "B", "color": "#0080ff" },
+    { "name": "C", "color": "#ff9900" }
+  ]
+}
+```
+
+Example, a trend line:
+
+```chart
+{
+  "type": "line",
+  "title": "Cost as the app grows",
+  "unit": "$",
+  "x": ["launch", "growth", "scale"],
+  "series": [
+    { "name": "Option 1", "data": [5, 48, 278], "color": "#10b981" },
+    { "name": "Option 2", "data": [26, 33, 1213], "color": "#38bdf8" }
+  ]
+}
+```
+
+Guidance: prefer real, cited numbers over invented ones; keep charts to a handful of bars/series so they stay readable; always validate the fence is parseable JSON before finishing (a quick `node -e` JSON.parse over each ` ```chart ` block).
+
+## Interactive blocks
+
+Beyond charts, posts can embed three more interactive elements. All use the same fence/directive mechanism as charts, and all fall back gracefully (a bad spec renders as a plain code block, so a typo never breaks the build). Reach for them to make technical posts feel alive instead of a wall of text. Validate every fence's JSON before finishing.
+
+**Animated terminal** — ` ```terminal ` replays a command sequence with a typewriter effect, traffic-light window chrome, and a replay button. It animates when scrolled into view and respects `prefers-reduced-motion`. Ideal for build-logs and any "run these commands" walkthrough.
+
+```terminal
+{
+  "title": "deploy",
+  "prompt": "$",
+  "steps": [
+    { "comment": "create the project and deploy" },
+    { "cmd": "neonctl deploy", "output": "Applied changes\nFunction URL: https://...neon.tech/" },
+    { "cmd": "curl $URL/todos", "output": "[{\"id\":1,\"text\":\"hello\"}]" }
+  ]
+}
+```
+
+Each step takes `cmd` (typed after the prompt), `output` (revealed after), and/or `comment` (a dimmed `# ...` line). Optional top-level `title`, `prompt` (default `$`), and `autoplay` (default true; set false to show it all immediately with a replay control).
+
+**Tabbed code** — ` ```tabs ` shows the same thing several ways (e.g. one API call as curl / OpenAI SDK / Anthropic SDK), switchable. Great for "one endpoint, any SDK" style points.
+
+```tabs
+{
+  "title": "Call the gateway",
+  "tabs": [
+    { "label": "curl", "lang": "bash", "code": "curl $URL/v1/chat/completions -d '{...}'" },
+    { "label": "OpenAI SDK", "lang": "python", "code": "client.chat.completions.create(...)" }
+  ]
+}
+```
+
+Each tab needs `label` and `code`; `lang` is an optional caption. (Tabs render monospace without token coloring.)
+
+**Callouts** — admonition blocks via a `:::` directive (not a code fence). Inner content is full markdown (links, lists, bold, inline code all work). Variants: `note`, `tip`, `warning`, `important`.
+
+```text
+:::warning
+This is a private preview: **us-east-2 only**, new projects only. See the [docs](https://example.com).
+:::
+```
+
+Use callouts for caveats, gotchas, and prerequisites you want to stand out. Don't overuse them; one or two per post keeps them meaningful.
+
+**GitHub repo card** — ` ```github ` with a repo URL (or `owner/repo`) renders a live repo card: avatar, name, description, topics, language, stars, forks, and license, fetched client-side from the GitHub API. Great for linking the companion repo of a build-log.
+
+```github
+https://github.com/The-DevOps-Daily/devops-daily
+```
+
+The body can be a full `https://github.com/owner/repo` URL or just `owner/repo`. Data is fetched at view time (the site is statically exported), cached per session, and degrades to a simple link card if the GitHub API is unreachable or rate-limited. Use it once where the repo matters rather than after every mention.
+
+**Diagram** — ` ```diagram ` renders a clean, theme-aware, lightly animated diagram from JSON: step flows, loops, branches, infrastructure groups, and small node/edge graphs. Connectors flow, nodes lift on hover, and flow/graph diagrams get a Trace button; all of it respects `prefers-reduced-motion` and falls back to a code block on a bad spec. Use it for architecture, request paths, and process loops instead of an ASCII diagram or a screenshot.
+
+Pick a `type`:
+
+- **`flow`** — a row of steps with flowing arrows. `nodes: [{ label, sub?, icon?, tone? }]`. Trace button on by default.
+- **`loop`** — a flow with a labelled loop-back arc and an optional `goal` bar. Adds `goal?`, `loopTop?`, `loopBack?`. Nodes usually use a `variant` fill (`soft` / `solid` / `accent`) instead of an icon.
+- **`branch`** — a flow that splits into outcomes. Adds `branch: [{ label, variant }]` (use `good` / `bad` variants).
+- **`infra`** — host/cluster diagrams. `groups: [{ label, sub?, icon?, tone?, nodes?: [...], groups?: [...] }]` (groups nest), plus an optional top `flow: [...]` request path.
+- **`graph`** — a non-linear DAG. `columns: [[{ id, label, sub?, icon?, tone? }]]` and `edges: [[fromId, toId]]` (or `[fromId, toId, "label"]` to put a port or verb on the edge); edges are drawn between columns, hover a node to isolate its path, Trace fires request packets.
+
+Nodes take an `icon` (a name from the built-in set or any emoji) and a `tone` (`slate` / `blue` / `green` / `violet` / `red` / `amber` / `accent`). Built-in icons: `globe`, `box`, `database`, `queue`, `cpu`, `server`, `net`, `branch`, `gear`, `check`, `rocket`, `activity`, `pod`, `k8s`, `cloud`, `shield`, `lock`. A node can also carry a `status` (`ok` / `warn` / `down`, drawn as a small coloured dot, handy for incident diagrams) and, in a `graph`, a `detail` string that is revealed in a strip below the diagram when you hover or tap the node.
+
+Example, a Docker-on-a-Pi infra diagram:
+
+```diagram
+{
+  "type": "infra",
+  "flow": [
+    { "label": "Internet", "icon": "globe", "tone": "slate" },
+    { "label": "nginx :443", "icon": "globe", "tone": "green" },
+    { "label": "app :3000", "icon": "box", "tone": "blue" }
+  ],
+  "groups": [
+    {
+      "label": "Raspberry Pi 5",
+      "sub": "Docker Compose",
+      "icon": "cpu",
+      "tone": "red",
+      "nodes": [
+        { "label": "nginx", "sub": "reverse proxy", "icon": "globe", "tone": "green" },
+        { "label": "app", "sub": "Node.js", "icon": "box", "tone": "blue" },
+        { "label": "Postgres", "sub": "pgdata", "icon": "database", "tone": "violet" }
+      ]
+    }
+  ]
+}
+```
+
+Keep diagrams to a handful of nodes so they stay readable, and validate the JSON before finishing (a quick `node -e` JSON.parse over each ` ```diagram ` block). For a sprawling topology that needs auto-routing, a plain image is still the better choice.
+
+## Internal links
+
+Google finds and ranks pages through links from other pages on the site. A page that no other page links to is often never crawled. In November 2026, 44 of our 57 comparisons had no link from any post, and Google did not know some of them. So every post links to the related pages we already have, and at least one existing page links to the new post.
+
+Before finishing a post:
+
+1. **Find the related pages.** Search for the tools, vendors and topic of the post:
+
+   ```bash
+   grep -ril '<tool>' content/comparisons content/guides content/quizzes content/checklists \
+     content/exercises content/flashcards content/interview-questions lib/games.ts | head -20
+   grep -ril '<tool>' content/posts | head -20
+   ```
+
+   Look at comparisons (`/comparisons/<slug>`), guides and their chapters, simulators and games (`/games/<slug>`), quizzes, checklists, exercises, flashcards, interview topic pages (`/interview-questions/topic/<topic>`) and other posts about the same tool.
+
+2. **Link 3 to 6 of them inline**, where each one helps the reader at that point in the text. For example, in a section about choosing a webhook service: "see the [Svix vs Hookdeck comparison](/comparisons/svix-vs-hookdeck)". Use anchor text that says what the page is, not "click here" or "this post". Do not add a list of links at the end; the page already shows related content.
+
+3. **Always link the comparison** when the post is about one of its tools, and the simulator when the post teaches commands that the simulator lets the reader practice.
+
+4. **Link back to the new post** from the strongest related existing page, where it fits naturally: a post, a guide chapter, or the `relatedLinks` array of a comparison JSON (`{ "label", "href" }` items). Prefer pages without a paid `sponsorCampaign`.
+
+5. **Check the links.** `npx tsx scripts/check-internal-links.ts` must report 0 broken links.
+
+## Cover image
+
+Generate the cover with `scripts/generate-content-og.ts`, the only cover generator (see "Cover images" in `AGENTS.md`):
+
+```bash
+npx tsx scripts/generate-content-og.ts --only=post/<slug>
+```
+
+It writes `public/images/posts/<slug>.jpg` (1200x630 JPEG) from the post title, category and tags. The background illustration follows the rule documented at `selectCoverBackground` in `scripts/og-utils.ts`. Add `--force` to replace it. Never hand-make a cover, write a one-off generator, or add a PNG cover; CI fails on PNG covers.
+
+### Cover art: 3D or blueprint
+
+The default 3D illustration fits most posts, so leave `coverArt` out. Set the optional `coverArt` frontmatter field when another background tells the story better:
+
+- `coverArt: blueprint` uses the topic's blueprint line drawing. Use it when the post is about a mechanism, internals or how something is built.
+- `coverArt: <slug>` uses a unique blueprint made for this post (`scripts/assets/og-backgrounds/custom/<slug>.jpg`). Make one only for flagship posts. The steps and the prompt are in `scripts/og-art/README.md`.
+
+Unknown values fail the cover run. The cover still comes only from `generate-content-og.ts`. Regenerate only the new post with `--only=post/<slug> --force`, and never re-run `--force` on existing posts to switch them.
+
+## Writing about Neon
+
+Neon publishes its own terminology reference at [neondatabase/website](https://github.com/neondatabase/website/blob/main/.claude/neon-terminology.md). That document is scoped to Neon's own docs and changelog, so do not apply it wholesale to our editorial. The rules below are the parts that transfer.
+
+**Naming.** Since Neon joined Databricks, the database product is **Lakebase Postgres**; "Neon" is the brand and the access path. Neon-owned names keep "Neon": Neon Console, Neon CLI, Neon MCP Server, Neon Serverless Driver, Data API. The auth product is **Managed Better Auth** (formerly Neon Auth). Neon describes itself as "a complete backend from Databricks, built on Lakebase Postgres", so do not call it a "serverless Postgres platform". Avoid "Neon Postgres", "the Neon platform" (Neon is part of the Databricks platform), and "the Neon architecture" (the category term is lowercase "lakebase architecture").
+
+**Do not mass-rename.** Readers search for "Neon", and our comparison content ranks on it. Keep titles, slugs, and the "Neon vs Supabase" framing as they are. Use "Lakebase Postgres" where the database itself is being named, and plain "on Neon" in procedural text ("create a project on Neon"), which reads better than the full product name.
+
+**Never rewrite recorded output.** CLI transcripts and model responses are evidence. `Utilized services: Postgres, Functions` is what the CLI prints, and a model answer that says "Neon Postgres" is what the model said. Changing either makes the post a false record. This is the main reason terminology passes here have to be done by reading, not by search and replace.
+
+**Terms worth getting right:** compute (not instance or server), branch, project, endpoint, read replica (lowercase, two words), connection string (not DSN or connection URL), CU after first use of compute unit. Use `postgresql://` in connection strings, not `postgres://`. Prefer Postgres over PostgreSQL except when citing the project or a version such as PostgreSQL 18.
+
+## Validation Checklist
+
+Before finishing, verify:
+
+- [ ] Frontmatter has all required fields
+- [ ] Category slug matches an existing category in `content/categories/`
+- [ ] Code blocks have language identifiers
+- [ ] Post has a Prerequisites section
+- [ ] Content is practical with real examples
+- [ ] Reading time estimate is reasonable
+- [ ] Slug is kebab-case and descriptive
+- [ ] 3 to 6 inline links to related pages (comparisons, simulators, guides, quizzes, posts), at least one existing page links back, and the link checker reports 0 broken links

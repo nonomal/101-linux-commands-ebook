@@ -1,0 +1,431 @@
+{
+  "id": "smtpfast-vs-resend",
+  "slug": "smtpfast-vs-resend",
+  "title": "SMTPfast vs Resend",
+  "description": "Two developer-first email APIs compared: pricing per volume, contacts and broadcasts, inbound email, MCP and Terraform support, and where each one actually fits.",
+  "category": "Email",
+  "tags": ["email", "smtp", "transactional-email", "api", "mcp"],
+  "createdDate": "2026-08-28",
+  "updatedDate": "2026-11-03",
+  "estimatedReadTime": "9 min",
+  "introduction": "SMTPfast and Resend answer the same question: how does a developer send email through an API without fighting an enterprise dashboard from 2012? Both are API-first, both have generous free tiers of 3,000 emails a month, and both now ship hosted MCP servers so AI agents can send through them. Every number below is stated plainly so you can verify it against both public pricing pages.\n\nThe honest difference is shape. Resend is the larger, more mature product with a bigger ecosystem: official SDKs across many languages, React Email for templates, and SOC 2 compliance messaging aimed at scaling startups. SMTPfast is smaller and priced like it wants your side project and your startup's first two years: contacts, segments and broadcasts are included in every tier rather than sold as a separate marketing product, and the paid tiers undercut Resend at most volumes.\n\nThis comparison walks the numbers per volume tier, the feature surface (including the newer agent-facing pieces like hosted MCP servers and Terraform support), and the scenarios where each is the right call.",
+  "toolA": {
+    "name": "SMTPfast",
+    "icon": "Zap",
+    "website": "https://smtpfa.st",
+    "description": "A lean email API with transactional sending, inbound receiving, contacts, segments and broadcasts included. Free tier of 3,000 emails/month; paid plans from $9. Ships official SDKs for Node.js, Python, Go and PHP, a Laravel mail driver, a hosted MCP server, an official Terraform provider and an Agent Skill.",
+    "color": "#10B981",
+    "pros": [
+      "Lower price at every paid step: 25,000 emails for $9/month, 100,000 for $19/month, 300,000 for $49/month",
+      "Contacts, segments and broadcasts included in every tier, no separate marketing add-on",
+      "Hosted newsletter signup forms included, no separate form tool needed",
+      "Hosted MCP server with scoped tools plus an official Terraform provider",
+      "Free tier includes 3,000 emails/month, 1,000 contacts and broadcasts, no credit card",
+      "Gradual sending warm-up for new accounts protects deliverability by default"
+    ],
+    "cons": [
+      "Free tier is invite-gated: you request access or pay to skip the queue",
+      "Official SDKs cover only Node.js, Python, Go and PHP (plus a Laravel mail driver), and they are new (first released in October 2026); other languages call the REST API directly or use a Resend SDK pointed at SMTPfast",
+      "Inbound email only on paid plans",
+      "Younger product with a smaller community and template ecosystem"
+    ]
+  },
+  "toolB": {
+    "name": "Resend",
+    "icon": "Send",
+    "website": "https://resend.com",
+    "description": "The best-known developer email API of the last few years. React Email templates, SDKs for most languages, inbound email, broadcasts, and a hosted MCP server with a broad tool surface. Free tier of 3,000 emails/month (100/day); Pro from $20.",
+    "color": "#64748B",
+    "pros": [
+      "Mature ecosystem: official SDKs, React Email, extensive docs and examples",
+      "Inbound email receiving, not just sending",
+      "Hosted MCP server with a broad tool surface and OAuth sign-in for web clients",
+      "Instant free tier signup, no invite queue",
+      "SOC 2 compliance posture aimed at companies with security review processes"
+    ],
+    "cons": [
+      "More expensive at volume: Pro is $35 for 100,000 emails, extra emails cost $0.90 per 1,000 once you turn on pay-as-you-go, and Scale starts at $90",
+      "Free tier capped at 100 emails/day, which blocks bursty use",
+      "Broadcast/audience features grew out of transactional and are priced accordingly at scale"
+    ]
+  },
+  "features": [
+    {
+      "name": "Free tier",
+      "category": "Cost",
+      "toolA": {
+        "value": "3,000 emails/mo with no daily cap, 1,000 contacts, 2 broadcasts/mo, no card; invite-gated",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "3,000 emails/mo capped at 100/day, 3 domains, instant signup",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Price at 10,000 emails/mo",
+      "category": "Cost",
+      "toolA": {
+        "value": "$9/mo (Starter, 25k emails, 10,000 contacts)",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "$20/mo (Pro, includes 50k emails)",
+        "rating": "neutral"
+      }
+    },
+    {
+      "name": "Price at 50,000 emails/mo",
+      "category": "Cost",
+      "toolA": {
+        "value": "$19/mo (Growth, includes 100k emails)",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "$20/mo (Pro)",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Price at 100,000 emails/mo",
+      "category": "Cost",
+      "toolA": {
+        "value": "$19/mo (Growth, 100k emails, 50,000 contacts)",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "$35/mo (Pro)",
+        "rating": "neutral"
+      }
+    },
+    {
+      "name": "Price at 200,000 emails/mo",
+      "category": "Cost",
+      "toolA": {
+        "value": "$49/mo (Scale, 300k emails, 150,000 contacts)",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "$125/mo (Pro plus pay-as-you-go) or $160/mo (Scale)",
+        "rating": "bad"
+      }
+    },
+    {
+      "name": "Transactional sending API",
+      "category": "Features",
+      "toolA": {
+        "value": "REST API with idempotency, batch sending, scheduling, inline cid images, automatic plain-text part, share links for sent emails",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "REST API with idempotency keys, batch sending, scheduling, share links for sent and received emails, React Email rendering",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "SMTP relay",
+      "category": "Features",
+      "toolA": {
+        "value": "SMTP interface available alongside the REST API",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "SMTP interface (smtp.resend.com) alongside the REST API",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Contacts, segments and broadcasts",
+      "category": "Features",
+      "toolA": {
+        "value": "Included in every plan: 1,000 contacts on Free, 10,000 on Starter, 50,000 on Growth, 150,000 on Scale",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Segments and Broadcasts, with marketing priced separately by contacts: $40/mo for 5k, $250/mo for 50k, $650/mo for 150k",
+        "rating": "neutral"
+      }
+    },
+    {
+      "name": "Newsletter signup forms",
+      "category": "Features",
+      "toolA": {
+        "value": "Hosted signup forms that feed contacts and segments directly",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "No hosted forms; add contacts via API, CSV import or manually",
+        "rating": "neutral"
+      }
+    },
+    {
+      "name": "Inbound email",
+      "category": "Features",
+      "toolA": {
+        "value": "Per-domain receiving on paid plans: one MX record, dashboard Inbound page, Resend-compatible receiving API, email.received webhook, 30-day retention, virus and spam verdicts",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Inbound receiving with webhooks and a receiving API",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Inboxes with threads",
+      "category": "Features",
+      "toolA": {
+        "value": "Inboxes on your own domain (paid plans): threads, labels, drafts a person approves before an agent's reply goes out, thread assignment, internal notes and mail-client search (from:, has:attachment, before:)",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Inboxes on your own domain: threads, labels, drafts, notes, thread assignment, search, and an inbox agent that saves its replies as drafts for a person to review and send; 3 inboxes free, more at $1 per inbox a month on paid plans",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Official SDKs",
+      "category": "Ecosystem",
+      "toolA": {
+        "value": "Official Node.js/TypeScript, Python (sync and async), Go and PHP SDKs plus a Laravel mail driver, generated from the OpenAPI spec, with retries, an automatic Idempotency-Key on sends, typed errors, pagination and webhook signature checks. Resend's SDKs also work with SMTPfast's Resend-compatible endpoints",
+        "rating": "neutral"
+      },
+      "toolB": {
+        "value": "Official SDKs for Node.js, PHP, Python, Ruby, Go, Java, Rust and .NET",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Hosted templates",
+      "category": "Features",
+      "toolA": {
+        "value": "Hosted templates with variables, live preview and 10 starters; Resend-compatible Templates API",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Templates API and editor, plus React Email components",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Hosted MCP server for AI agents",
+      "category": "Ecosystem",
+      "toolA": {
+        "value": "Yes, /api/mcp, 104 scoped tools covering almost the whole API, OAuth or API key",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Yes, mcp.resend.com, broad tool surface, OAuth or API key",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Infrastructure as code",
+      "category": "Operations",
+      "toolA": {
+        "value": "Official Terraform provider",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Community Terraform provider",
+        "rating": "neutral"
+      }
+    },
+    {
+      "name": "Deliverability protection",
+      "category": "Operations",
+      "toolA": {
+        "value": "Staged warm-up, suppression management, URL reputation scanning, and broadcasts that pause themselves on a complaint or bounce spike",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Managed IP pools, suppression management, deliverability tooling",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Compliance posture",
+      "category": "Security",
+      "toolA": {
+        "value": "Standard practices; no formal certification published",
+        "rating": "neutral"
+      },
+      "toolB": {
+        "value": "SOC 2 Type II messaging for security reviews",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "Team workspaces",
+      "category": "Operations",
+      "toolA": {
+        "value": "Teams with roles, seats, audit log, shared domains and owner-level billing",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Team members per workspace on paid plans",
+        "rating": "good"
+      }
+    },
+    {
+      "name": "API key scopes",
+      "category": "Security",
+      "toolA": {
+        "value": "Per-key scopes chosen in the dashboard (send, read, domains, contacts, inbound, ...) and editable later",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Full access or sending-only keys, optionally limited to one domain",
+        "rating": "neutral"
+      }
+    },
+    {
+      "name": "Public changelog",
+      "category": "Ecosystem",
+      "toolA": {
+        "value": "/changelog with every customer-visible change since launch",
+        "rating": "good"
+      },
+      "toolB": {
+        "value": "Detailed changelog, several entries a week",
+        "rating": "good"
+      }
+    }
+  ],
+  "useCases": [
+    {
+      "scenario": "A side project or early startup that also needs a newsletter",
+      "recommendation": "toolA",
+      "explanation": "SMTPfast includes contacts, segments and broadcasts in every tier including free, so transactional plus newsletter runs on one bill from day one. Starter covers 10,000 contacts for $9 and Growth 50,000 for $19, where Resend prices marketing contacts separately ($40 a month for 5,000, $250 for 50,000)."
+    },
+    {
+      "scenario": "A product built on React that lives on polished email templates",
+      "recommendation": "toolB",
+      "explanation": "React Email plus Resend's SDKs is the smoothest template workflow in the industry. If your team already thinks in components, nothing else feels as native."
+    },
+    {
+      "scenario": "High-volume transactional sending on a budget",
+      "recommendation": "toolA",
+      "explanation": "At 100,000 emails a month the gap is $19 versus $35 on Resend Pro. At 200,000 it is $49 versus $125 on Resend Pro with pay-as-you-go turned on, or $160 on Scale. If email volume grows faster than revenue, the pricing curve matters more than ecosystem width."
+    },
+    {
+      "scenario": "You need to receive email, not just send it",
+      "recommendation": "either",
+      "explanation": "Both receive email now: Resend with inbound webhooks, SMTPfast with per-domain receiving on paid plans, a Resend-compatible receiving API and an email.received webhook. If you already integrate Resend receiving, the SMTPfast endpoints and objects have the same shape."
+    },
+    {
+      "scenario": "AI agents sending email on your behalf",
+      "recommendation": "either",
+      "explanation": "Both ship hosted MCP servers, and both now cover most of their APIs. SMTPfast keeps API keys and team members out of the agent's reach. In both, an agent's reply can wait in an inbox as a draft until a person reviews and sends it, and Resend also has a built-in inbox agent that labels, assigns and drafts replies. Pick by how much you want the agent to do on its own."
+    },
+    {
+      "scenario": "An enterprise security review stands between you and shipping",
+      "recommendation": "toolB",
+      "explanation": "Resend's SOC 2 posture and larger track record clear procurement conversations that a younger product will get stuck in."
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Are the free tiers really equivalent?",
+      "answer": "Both give 3,000 emails a month, so on volume they are equal. Resend allows 3 domains on its free plan, SMTPfast 1. The tradeoffs differ: Resend caps you at 100 emails a day but signup is instant; SMTPfast has no daily cap and includes 1,000 contacts, hosted signup forms and 2 broadcasts a month, but free access is invite-gated, so you request an invite or start on a paid tier."
+    },
+    {
+      "question": "Which is cheaper as volume grows?",
+      "answer": "SMTPfast at every paid step: $9 for 25k, $19 for 100k, $49 for 300k emails a month. Resend's Pro covers 50k at $20 and 100k at $35, with extra emails at $0.90 per 1,000 if you turn on pay-as-you-go, and Scale is $90 for 100k, $160 for 200k and $350 for 500k. At 50k the difference is $1 ($19 against $20). At 100k it is $19 against $35, about half. At 200k it is $49 against $125 on Pro with pay-as-you-go or $160 on Scale."
+    },
+    {
+      "question": "Do both work with AI agents over MCP?",
+      "answer": "Yes, and both are hosted, so an agent connects with a URL and a credential rather than you running a process. Both now expose a wide surface. SMTPfast has 104 scoped tools covering almost its whole API, with OAuth or an API key; agents cannot create API keys or change team members, which stay with people. Resend also covers templates, broadcasts, domains and API keys, with OAuth for web-based clients."
+    },
+    {
+      "question": "Can I migrate between them later?",
+      "answer": "Sending migrates easily: both are REST APIs with domain verification, so the work is DNS records and swapping the send call. Contacts and suppression lists export and import on both sides. The sticky parts are template ecosystems (React Email on Resend) and any automation built against one MCP server's tool names."
+    },
+    {
+      "question": "What about deliverability?",
+      "answer": "Both manage shared infrastructure reputation and suppression lists. SMTPfast additionally stages sending volume for every new account automatically, lifting limits as the account ages, which protects new senders from burning a domain on day one. Sender reputation still depends mostly on your list hygiene and content, whoever you pick."
+    },
+    {
+      "question": "How were these numbers sourced?",
+      "answer": "Pricing and limits come from both products' public pricing pages, and the MCP details from each provider's documentation, first checked in August 2026 and checked again in November 2026. Where Resend is simply better, the comparison says so: SDK breadth, React Email and compliance posture are Resend wins. If a number has drifted since, both pricing pages are one click away."
+    }
+  ],
+  "decisionMatrix": [
+    {
+      "criteria": "Transactional plus newsletter on one bill from day one",
+      "recommendation": "toolA"
+    },
+    {
+      "criteria": "React Email component templates",
+      "recommendation": "toolB"
+    },
+    {
+      "criteria": "Cheapest 50k-300k emails/month",
+      "recommendation": "toolA"
+    },
+    {
+      "criteria": "Inbound email receiving",
+      "recommendation": "either"
+    },
+    {
+      "criteria": "Hosted templates with a Templates API",
+      "recommendation": "either"
+    },
+    {
+      "criteria": "Threaded inboxes where agent drafts wait for a person to send them",
+      "recommendation": "either"
+    },
+    {
+      "criteria": "Hosted MCP server for agents",
+      "recommendation": "either"
+    },
+    {
+      "criteria": "Terraform-managed email infrastructure",
+      "recommendation": "toolA"
+    },
+    {
+      "criteria": "Official SDK for Ruby, Java, Rust or .NET",
+      "recommendation": "toolB"
+    },
+    {
+      "criteria": "SOC 2 for procurement",
+      "recommendation": "toolB"
+    },
+    {
+      "criteria": "Instant free signup for a weekend experiment",
+      "recommendation": "toolB"
+    },
+    {
+      "criteria": "Scoped API keys per integration",
+      "recommendation": "toolA"
+    }
+  ],
+  "verdict": {
+    "summary": "Resend is the safer default for teams that want the biggest ecosystem: official SDKs in more languages, React Email, and a compliance story for security reviews. SMTPfast is the value pick and the simpler one to reason about: contacts and broadcasts included everywhere, inbound email on paid plans with a Resend-compatible receiving API, half the price of Resend Pro at 100k emails a month ($19 against $35), scoped API keys, official SDKs for Node.js, Python, Go and PHP plus a Laravel mail driver, a scoped hosted MCP server, and an official Terraform provider. If you need React Email or a SOC 2 answer, pick Resend. If your bill is driven by volume, or you want transactional, newsletter and inbound in one product without a marketing-tier upsell, SMTPfast costs less at every paid step and does all three.",
+    "toolAScore": 4.5,
+    "toolBScore": 4.4,
+    "recommendation": "Choose SMTPfast if your bill is volume-driven, you want transactional plus newsletter plus inbound on one plan, or you want a Terraform-managed setup with scoped keys. Choose Resend if you need React Email templates, an official SDK for Ruby, Java, Rust or .NET, or a SOC 2 answer for procurement. Both are REST APIs with hosted MCP servers and compatible receiving endpoints, so switching later is mostly DNS records and a changed base URL."
+  },
+  "relatedTags": ["email", "smtp", "api", "mcp", "transactional-email"],
+  "relatedLinks": [
+    {
+      "label": "Email APIs With Hosted MCP Servers: Who Actually Ships One",
+      "href": "/posts/email-apis-with-hosted-mcp-servers"
+    },
+    {
+      "label": "Giving an AI Agent a Mailbox: A Security Checklist",
+      "href": "/posts/ai-agent-email-access-security-checklist"
+    },
+    {
+      "label": "SMTP Flow Simulator",
+      "href": "/games/smtp-flow-simulator"
+    },
+    {
+      "label": "Email Authentication Lab: SPF, DKIM and DMARC",
+      "href": "/games/email-auth-lab"
+    },
+    {
+      "label": "SMTP and Email Deliverability Quiz",
+      "href": "/quizzes/smtp-email-deliverability-quiz"
+    }
+  ]
+}

@@ -1,0 +1,1459 @@
+'use client';
+
+import React, { useCallback, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Terminal,
+  BookOpen,
+  FolderOpen,
+  FileText,
+  Lock,
+  Network,
+  Cpu,
+  ListChecks,
+} from 'lucide-react';
+import {
+  LAB_SHELL_HEIGHT,
+  SimComplete,
+  SimFrame,
+  SimLabMain,
+  SimLabPanel,
+  SimLabTop,
+  SimTerminal,
+  labLines,
+  labStats,
+  useSimLab,
+} from '@/components/games/sim';
+import { grepText, parseLineCount, takeLines, unquote, wcCounts } from '@/lib/games/shell-text';
+import { useTerminalSimulator, type ExecuteResult } from '@/hooks/use-terminal-simulator';
+
+// Types
+interface FileSystemNode {
+  type: 'file' | 'directory';
+  name: string;
+  content?: string;
+  children?: Record<string, FileSystemNode>;
+  permissions?: string;
+  owner?: string;
+  size?: number;
+}
+
+interface Lesson {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  commands: LessonCommand[];
+}
+
+interface LessonCommand {
+  instruction: string;
+  hint: string;
+  expectedCommand: string | string[];
+  explanation: string;
+  setup?: () => void;
+}
+
+// Initial file system
+const createInitialFileSystem = (): FileSystemNode => ({
+  type: 'directory',
+  name: '/',
+  permissions: 'drwxr-xr-x',
+  owner: 'root',
+  children: {
+    home: {
+      type: 'directory',
+      name: 'home',
+      permissions: 'drwxr-xr-x',
+      owner: 'root',
+      children: {
+        user: {
+          type: 'directory',
+          name: 'user',
+          permissions: 'drwxr-xr-x',
+          owner: 'user',
+          children: {
+            documents: {
+              type: 'directory',
+              name: 'documents',
+              permissions: 'drwxr-xr-x',
+              owner: 'user',
+              children: {
+                'readme.txt': {
+                  type: 'file',
+                  name: 'readme.txt',
+                  content: 'Welcome to the Linux Terminal Tutorial!\nThis is a sample text file.\n',
+                  permissions: '-rw-r--r--',
+                  owner: 'user',
+                  size: 68,
+                },
+                'notes.md': {
+                  type: 'file',
+                  name: 'notes.md',
+                  content: '# My Notes\n\n- Learn Linux basics\n- Practice commands\n- Have fun!\n',
+                  permissions: '-rw-r--r--',
+                  owner: 'user',
+                  size: 65,
+                },
+              },
+            },
+            projects: {
+              type: 'directory',
+              name: 'projects',
+              permissions: 'drwxr-xr-x',
+              owner: 'user',
+              children: {
+                'app.py': {
+                  type: 'file',
+                  name: 'app.py',
+                  content: '#!/usr/bin/env python3\n\nprint("Hello, Linux!")\n',
+                  permissions: '-rwxr-xr-x',
+                  owner: 'user',
+                  size: 47,
+                },
+                'config.json': {
+                  type: 'file',
+                  name: 'config.json',
+                  content: '{\n  "name": "myapp",\n  "version": "1.0.0"\n}\n',
+                  permissions: '-rw-r--r--',
+                  owner: 'user',
+                  size: 44,
+                },
+              },
+            },
+            '.bashrc': {
+              type: 'file',
+              name: '.bashrc',
+              content:
+                '# Bash configuration\nexport PATH=$PATH:/usr/local/bin\nalias ll="ls -la"\n',
+              permissions: '-rw-r--r--',
+              owner: 'user',
+              size: 72,
+            },
+            '.hidden_secret': {
+              type: 'file',
+              name: '.hidden_secret',
+              content: 'You found the hidden file! Great job exploring.\n',
+              permissions: '-rw-------',
+              owner: 'user',
+              size: 48,
+            },
+          },
+        },
+      },
+    },
+    etc: {
+      type: 'directory',
+      name: 'etc',
+      permissions: 'drwxr-xr-x',
+      owner: 'root',
+      children: {
+        hostname: {
+          type: 'file',
+          name: 'hostname',
+          content: 'linux-tutorial\n',
+          permissions: '-rw-r--r--',
+          owner: 'root',
+          size: 15,
+        },
+        passwd: {
+          type: 'file',
+          name: 'passwd',
+          content: 'root:x:0:0:root:/root:/bin/bash\nuser:x:1000:1000:User:/home/user:/bin/bash\n',
+          permissions: '-rw-r--r--',
+          owner: 'root',
+          size: 75,
+        },
+      },
+    },
+    var: {
+      type: 'directory',
+      name: 'var',
+      permissions: 'drwxr-xr-x',
+      owner: 'root',
+      children: {
+        log: {
+          type: 'directory',
+          name: 'log',
+          permissions: 'drwxr-xr-x',
+          owner: 'root',
+          children: {
+            syslog: {
+              type: 'file',
+              name: 'syslog',
+              content:
+                'Jan 18 10:00:00 linux-tutorial kernel: System initialized\nJan 18 10:00:01 linux-tutorial systemd: Started Linux Tutorial\n',
+              permissions: '-rw-r-----',
+              owner: 'root',
+              size: 121,
+            },
+          },
+        },
+      },
+    },
+    tmp: {
+      type: 'directory',
+      name: 'tmp',
+      permissions: 'drwxrwxrwt',
+      owner: 'root',
+      children: {},
+    },
+    usr: {
+      type: 'directory',
+      name: 'usr',
+      permissions: 'drwxr-xr-x',
+      owner: 'root',
+      children: {
+        bin: {
+          type: 'directory',
+          name: 'bin',
+          permissions: 'drwxr-xr-x',
+          owner: 'root',
+          children: {},
+        },
+        local: {
+          type: 'directory',
+          name: 'local',
+          permissions: 'drwxr-xr-x',
+          owner: 'root',
+          children: {},
+        },
+      },
+    },
+  },
+});
+
+// Lessons data
+export const LESSONS: Lesson[] = [
+  {
+    id: 'navigation',
+    title: 'Navigation Basics',
+    description: 'Learn to navigate the file system',
+    icon: <FolderOpen className="h-5 w-5" />,
+    commands: [
+      {
+        instruction: "First, let's see where we are. Print the current working directory.",
+        hint: 'Use the "pwd" command (print working directory)',
+        expectedCommand: 'pwd',
+        explanation:
+          'The pwd command shows your current location in the file system. Think of it as "Where am I?"',
+      },
+      {
+        instruction: 'Now list the contents of the current directory.',
+        hint: 'Use the "ls" command (list)',
+        expectedCommand: 'ls',
+        explanation:
+          "The ls command lists files and directories. It's one of the most frequently used commands.",
+      },
+      {
+        instruction: "Let's see more details. List with long format to see permissions and sizes.",
+        hint: 'Add the -l flag to ls',
+        expectedCommand: ['ls -l', 'ls -la', 'ls -al'],
+        explanation:
+          'The -l flag shows detailed information including permissions, owner, size, and modification date.',
+      },
+      {
+        instruction:
+          'Some files are hidden (start with a dot). Show all files including hidden ones.',
+        hint: 'Add the -a flag to ls',
+        expectedCommand: ['ls -a', 'ls -la', 'ls -al', 'ls -all'],
+        explanation:
+          'Hidden files in Linux start with a dot (.). The -a flag reveals them. Common examples: .bashrc, .gitignore',
+      },
+      {
+        instruction: 'Navigate into the documents directory.',
+        hint: 'Use "cd" followed by the directory name',
+        expectedCommand: ['cd documents', 'cd documents/', 'cd ./documents', 'cd ./documents/'],
+        explanation:
+          'The cd command changes your current directory. You can use relative paths (from current location) or absolute paths (from /).',
+      },
+      {
+        instruction: 'Go back to the parent directory.',
+        hint: 'Use "cd .." to go up one level',
+        expectedCommand: 'cd ..',
+        explanation:
+          '".." represents the parent directory, while "." represents the current directory. These are universal in Linux.',
+      },
+    ],
+  },
+  {
+    id: 'files',
+    title: 'File Operations',
+    description: 'Create, read, and manage files',
+    icon: <FileText className="h-5 w-5" />,
+    commands: [
+      {
+        instruction: 'Read the contents of the readme.txt file in the documents folder.',
+        hint: 'Use "cat documents/readme.txt" to display the file contents',
+        expectedCommand: ['cat documents/readme.txt', 'cat ./documents/readme.txt'],
+        explanation:
+          'The cat command concatenates and displays file contents. Great for viewing small files.',
+      },
+      {
+        instruction: 'Create a new empty file called "myfile.txt".',
+        hint: 'Use "touch myfile.txt" to create an empty file',
+        expectedCommand: 'touch myfile.txt',
+        explanation:
+          'The touch command creates empty files or updates timestamps. Often used to create placeholder files.',
+      },
+      {
+        instruction: 'Create a new directory called "backup".',
+        hint: 'Use "mkdir backup" to create a new directory',
+        expectedCommand: 'mkdir backup',
+        explanation:
+          "mkdir creates new directories. Add -p to create parent directories if they don't exist.",
+      },
+      {
+        instruction: 'Copy myfile.txt to the backup directory.',
+        hint: 'Use "cp myfile.txt backup/" - cp copies files from source to destination',
+        expectedCommand: [
+          'cp myfile.txt backup/',
+          'cp myfile.txt backup',
+          'cp myfile.txt ./backup/',
+          'cp myfile.txt ./backup',
+        ],
+        explanation: 'The cp command copies files. Use -r to copy directories recursively.',
+      },
+      {
+        instruction: 'Move the original myfile.txt to the documents folder.',
+        hint: 'Use "mv myfile.txt documents/" - mv moves (or renames) files',
+        expectedCommand: [
+          'mv myfile.txt documents/',
+          'mv myfile.txt documents',
+          'mv myfile.txt ./documents/',
+          'mv myfile.txt ./documents',
+        ],
+        explanation:
+          'The mv command moves files or renames them. mv file.txt newname.txt renames the file.',
+      },
+      {
+        instruction: 'Remove the backup directory and its contents.',
+        hint: 'Use "rm -r backup" - the -r flag removes directories recursively',
+        expectedCommand: ['rm -r backup', 'rm -rf backup', 'rm -r backup/', 'rm -rf backup/'],
+        explanation:
+          "rm removes files. Use -r for directories, -f to force without prompts. Be careful - there's no recycle bin!",
+      },
+    ],
+  },
+  {
+    id: 'viewing',
+    title: 'Viewing & Searching',
+    description: 'View file contents and search for text',
+    icon: <BookOpen className="h-5 w-5" />,
+    commands: [
+      {
+        instruction: 'Display the first 5 lines of /etc/passwd.',
+        hint: 'Use "head -n 5 /etc/passwd" (head shows the beginning of files)',
+        expectedCommand: ['head -n 5 /etc/passwd', 'head -5 /etc/passwd', 'head -n5 /etc/passwd'],
+        explanation:
+          'head displays the beginning of files. Default is 10 lines, -n specifies how many.',
+      },
+      {
+        instruction: 'Display the last 5 lines of /var/log/syslog.',
+        hint: 'Use "tail -n 5 /var/log/syslog" (tail shows the end of files)',
+        expectedCommand: [
+          'tail -n 5 /var/log/syslog',
+          'tail -5 /var/log/syslog',
+          'tail -n5 /var/log/syslog',
+        ],
+        explanation:
+          'tail displays the end of files. Use "tail -f" to follow a file as it grows (great for logs).',
+      },
+      {
+        instruction: 'Search for the word "Linux" in documents/readme.txt.',
+        hint: 'Use "grep Linux documents/readme.txt" (grep searches for text in files)',
+        expectedCommand: ['grep Linux documents/readme.txt', 'grep "Linux" documents/readme.txt'],
+        explanation:
+          "grep searches for text patterns in files. It's incredibly powerful with regular expressions.",
+      },
+      {
+        instruction: 'Count the number of lines in projects/app.py.',
+        hint: 'Use "wc -l projects/app.py" (wc = word count, -l = lines)',
+        expectedCommand: ['wc -l projects/app.py', 'wc --lines projects/app.py'],
+        explanation:
+          'wc counts lines (-l), words (-w), and characters (-c). Useful for file statistics.',
+      },
+      {
+        instruction: 'Find all .txt files in the current directory and subdirectories.',
+        hint: 'Use "find . -name \"*.txt\"" (find searches for files, . = current dir, -name = filename pattern)',
+        expectedCommand: [
+          'find . -name "*.txt"',
+          'find . -name *.txt',
+          'find . -name "*.txt" -type f',
+        ],
+        explanation:
+          'find searches for files by name, type, size, time, and more. Extremely versatile.',
+      },
+    ],
+  },
+  {
+    id: 'permissions',
+    title: 'Permissions & Ownership',
+    description: 'Understand and modify file permissions',
+    icon: <Lock className="h-5 w-5" />,
+    commands: [
+      {
+        instruction: 'Check the permissions of the projects/app.py file.',
+        hint: 'Use "ls -l projects/app.py" to see file details including permissions',
+        expectedCommand: ['ls -l projects/app.py', 'ls -la projects/app.py'],
+        explanation:
+          'Permissions show as rwxrwxrwx: r=read, w=write, x=execute for owner/group/others.',
+      },
+      {
+        instruction: 'Make the projects/config.json file readable and writable by everyone.',
+        hint: 'Use "chmod 666 projects/config.json" (6=rw for user, 6=rw for group, 6=rw for others)',
+        expectedCommand: [
+          'chmod 666 projects/config.json',
+          'chmod a+rw projects/config.json',
+          'chmod ugo+rw projects/config.json',
+        ],
+        explanation:
+          'chmod changes permissions. 666 = rw-rw-rw-. Numeric: 4=read, 2=write, 1=execute.',
+      },
+      {
+        instruction: 'Remove write permission for others from projects/config.json.',
+        hint: 'Use "chmod o-w projects/config.json" (o=others, -w=remove write)',
+        expectedCommand: ['chmod o-w projects/config.json', 'chmod 664 projects/config.json'],
+        explanation: 'Use + to add permissions, - to remove. u=user, g=group, o=others, a=all.',
+      },
+      {
+        instruction: 'Check who owns the /etc/hostname file.',
+        hint: 'Use "ls -l /etc/hostname" - the 3rd column shows the owner',
+        expectedCommand: ['ls -l /etc/hostname', 'ls -la /etc/hostname'],
+        explanation:
+          'The owner column shows the user who owns the file. Group ownership is in the next column.',
+      },
+    ],
+  },
+  {
+    id: 'system',
+    title: 'System Information',
+    description: 'Explore system resources and processes',
+    icon: <Cpu className="h-5 w-5" />,
+    commands: [
+      {
+        instruction: 'Display the current username.',
+        hint: 'Simply type "whoami" to see who you are logged in as',
+        expectedCommand: 'whoami',
+        explanation:
+          'whoami displays the current logged-in user. Useful in scripts to check user context.',
+      },
+      {
+        instruction: 'Show the system hostname.',
+        hint: 'Simply type "hostname" to see the system name',
+        expectedCommand: 'hostname',
+        explanation: "hostname shows the system's network name. Can also read /etc/hostname.",
+      },
+      {
+        instruction: 'Display disk usage in human-readable format.',
+        hint: 'Use "df -h" (df = disk free, -h = human readable like 1G, 500M)',
+        expectedCommand: ['df -h', 'df -H', 'df --human-readable'],
+        explanation: 'df shows disk space usage. -h makes sizes human-readable (KB, MB, GB).',
+      },
+      {
+        instruction: 'Show memory usage statistics.',
+        hint: 'Use "free -h" (free shows RAM usage, -h = human readable)',
+        expectedCommand: ['free -h', 'free -m', 'free --human'],
+        explanation: 'free displays memory usage including swap. -h for human-readable sizes.',
+      },
+      {
+        instruction: 'Display all environment variables.',
+        hint: 'Type "env" or "printenv" to list all environment variables',
+        expectedCommand: ['env', 'printenv'],
+        explanation:
+          'Environment variables configure shell behavior. Common ones: PATH, HOME, USER.',
+      },
+      {
+        instruction: 'Print the value of the PATH environment variable.',
+        hint: 'Use "echo $PATH" - the $ prefix accesses variable values',
+        expectedCommand: ['echo $PATH', 'echo "$PATH"', 'printenv PATH'],
+        explanation:
+          'PATH tells the shell where to find executable programs. Directories are separated by colons.',
+      },
+    ],
+  },
+  {
+    id: 'pipes',
+    title: 'Pipes & Redirection',
+    description: 'Connect commands and redirect output',
+    icon: <Network className="h-5 w-5" />,
+    commands: [
+      {
+        instruction: 'List all files and pipe to grep to find only .txt files.',
+        hint: 'Use "ls | grep .txt" - the | (pipe) sends ls output to grep',
+        expectedCommand: [
+          'ls -la | grep .txt',
+          'ls -la | grep txt',
+          'ls -l | grep .txt',
+          'ls | grep .txt',
+          'ls | grep txt',
+        ],
+        explanation:
+          'The pipe (|) sends output from one command as input to another. Powerful for chaining commands.',
+      },
+      {
+        instruction: 'Count the number of files in the current directory using ls and wc.',
+        hint: 'Use "ls | wc -l" - pipe ls output to wc (word count) with -l (lines)',
+        expectedCommand: ['ls | wc -l', 'ls -1 | wc -l'],
+        explanation:
+          'Combining commands with pipes creates powerful one-liners for data processing.',
+      },
+      {
+        instruction: 'Write "Hello, Linux!" to a new file called hello.txt using echo.',
+        hint: 'Use "echo \"Hello, Linux!\" > hello.txt" - the > redirects output to a file',
+        expectedCommand: [
+          'echo "Hello, Linux!" > hello.txt',
+          'echo Hello, Linux! > hello.txt',
+          "echo 'Hello, Linux!' > hello.txt",
+        ],
+        explanation:
+          '> redirects output to a file (overwrites). >> appends instead of overwriting.',
+      },
+      {
+        instruction: 'Append "Welcome!" to the hello.txt file.',
+        hint: 'Use "echo \"Welcome!\" >> hello.txt" - the >> appends without overwriting',
+        expectedCommand: [
+          'echo "Welcome!" >> hello.txt',
+          'echo Welcome! >> hello.txt',
+          "echo 'Welcome!' >> hello.txt",
+        ],
+        explanation:
+          '>> appends to a file without erasing existing content. Essential for logging.',
+      },
+      {
+        instruction: 'Display the contents of hello.txt and count the words.',
+        hint: 'Use "cat hello.txt | wc -w" or simply "wc -w hello.txt"',
+        expectedCommand: ['cat hello.txt | wc -w', 'wc -w hello.txt', 'wc -w < hello.txt'],
+        explanation:
+          'You can pipe cat output or use < for input redirection. Both achieve similar results.',
+      },
+    ],
+  },
+];
+
+// Check if command matches expected
+function commandMatches(cmd: string, expected: string | string[]): boolean {
+  const trimmed = cmd.trim();
+
+  if (Array.isArray(expected)) {
+    return expected.some(
+      (e) => trimmed === e || trimmed.replace(/\s+/g, ' ') === e.replace(/\s+/g, ' ')
+    );
+  }
+
+  return trimmed === expected || trimmed.replace(/\s+/g, ' ') === expected.replace(/\s+/g, ' ');
+}
+
+/** The shell prompt at a directory: user@linux-tutorial:~/documents$ */
+function shellPrompt(path: string): string {
+  const home = '/home/user';
+  const short =
+    path === home ? '~' : path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
+  return `user@linux-tutorial:${short}$`;
+}
+
+const QUICK_REFERENCE = [
+  ['pwd', 'Print directory'],
+  ['ls', 'List files'],
+  ['cd [dir]', 'Change directory'],
+  ['cat [file]', 'View file'],
+  ['grep [text] [file]', 'Search text'],
+  ['help', 'All commands'],
+];
+
+export default function LinuxTerminal() {
+  const [currentPath, setCurrentPath] = useState('/home/user');
+  const [fileSystem, setFileSystem] = useState<FileSystemNode>(createInitialFileSystem);
+
+  // Get node at path
+  const getNode = useCallback(
+    (path: string): FileSystemNode | null => {
+      const parts = path.split('/').filter(Boolean);
+      let current: FileSystemNode = fileSystem;
+
+      for (const part of parts) {
+        if (current.type !== 'directory' || !current.children) return null;
+        if (part === '..') {
+          // Handle parent directory - this is simplified
+          continue;
+        }
+        if (!current.children[part]) return null;
+        current = current.children[part];
+      }
+
+      return current;
+    },
+    [fileSystem]
+  );
+
+  // Resolve path
+  const resolvePath = useCallback(
+    (inputPath: string): string => {
+      if (inputPath.startsWith('/')) return inputPath;
+      if (inputPath.startsWith('~')) return `/home/user${inputPath.slice(1)}`;
+
+      const parts = currentPath.split('/').filter(Boolean);
+      const inputParts = inputPath.split('/').filter(Boolean);
+
+      for (const part of inputParts) {
+        if (part === '..') {
+          parts.pop();
+        } else if (part !== '.') {
+          parts.push(part);
+        }
+      }
+
+      return '/' + parts.join('/');
+    },
+    [currentPath]
+  );
+
+  // Execute command
+  const executeCommand = useCallback(
+    (cmd: string): string => {
+      const trimmed = cmd.trim();
+      const parts = trimmed.split(/\s+/);
+      const command = parts[0];
+      const args = parts.slice(1);
+
+      switch (command) {
+        case 'pwd':
+          return currentPath;
+
+        case 'ls': {
+          const showAll = args.includes('-a') || args.includes('-la') || args.includes('-al');
+          const showLong = args.includes('-l') || args.includes('-la') || args.includes('-al');
+          const targetPath = args.find((a) => !a.startsWith('-')) || currentPath;
+          const resolved = resolvePath(targetPath);
+          const node = getNode(resolved);
+
+          if (!node) return `ls: cannot access '${targetPath}': No such file or directory`;
+          if (node.type === 'file') {
+            if (showLong) {
+              return `${node.permissions} 1 ${node.owner} ${node.owner} ${node.size || 0} Jan 18 10:00 ${node.name}`;
+            }
+            return node.name;
+          }
+
+          const entries = Object.keys(node.children || {});
+          const visible = showAll ? entries : entries.filter((e) => !e.startsWith('.'));
+
+          if (showLong) {
+            const lines = visible.map((name) => {
+              const child = node.children![name];
+              return `${child.permissions} 1 ${child.owner} ${child.owner} ${child.size || 4096} Jan 18 10:00 ${name}`;
+            });
+            return `total ${visible.length}\n` + lines.join('\n');
+          }
+
+          return visible.join('  ');
+        }
+
+        case 'cd': {
+          const target = args[0] || '/home/user';
+          const resolved = resolvePath(target);
+          const node = getNode(resolved);
+
+          if (!node) return `cd: ${target}: No such file or directory`;
+          if (node.type !== 'directory') return `cd: ${target}: Not a directory`;
+
+          setCurrentPath(resolved);
+          return '';
+        }
+
+        case 'cat': {
+          if (!args[0]) return 'cat: missing operand';
+          const resolved = resolvePath(args[0]);
+          const node = getNode(resolved);
+
+          if (!node) return `cat: ${args[0]}: No such file or directory`;
+          if (node.type === 'directory') return `cat: ${args[0]}: Is a directory`;
+
+          // The prompt starts on the next line, so the file's final newline is not shown.
+          return (node.content || '').replace(/\n$/, '');
+        }
+
+        case 'touch': {
+          if (!args[0]) return 'touch: missing file operand';
+          const fileName = args[0];
+          const dirPath = currentPath;
+          const dirNode = getNode(dirPath);
+
+          if (dirNode && dirNode.type === 'directory' && dirNode.children) {
+            setFileSystem((prev) => {
+              const newFs = JSON.parse(JSON.stringify(prev));
+              const parts = dirPath.split('/').filter(Boolean);
+              let current = newFs;
+              for (const part of parts) {
+                current = current.children[part];
+              }
+              current.children[fileName] = {
+                type: 'file',
+                name: fileName,
+                content: '',
+                permissions: '-rw-r--r--',
+                owner: 'user',
+                size: 0,
+              };
+              return newFs;
+            });
+            return '';
+          }
+          return `touch: cannot touch '${fileName}': No such file or directory`;
+        }
+
+        case 'mkdir': {
+          if (!args[0]) return 'mkdir: missing operand';
+          const dirName = args[0];
+          const parentPath = currentPath;
+          const parentNode = getNode(parentPath);
+
+          if (parentNode && parentNode.type === 'directory' && parentNode.children) {
+            if (parentNode.children[dirName]) {
+              return `mkdir: cannot create directory '${dirName}': File exists`;
+            }
+            setFileSystem((prev) => {
+              const newFs = JSON.parse(JSON.stringify(prev));
+              const parts = parentPath.split('/').filter(Boolean);
+              let current = newFs;
+              for (const part of parts) {
+                current = current.children[part];
+              }
+              current.children[dirName] = {
+                type: 'directory',
+                name: dirName,
+                permissions: 'drwxr-xr-x',
+                owner: 'user',
+                children: {},
+              };
+              return newFs;
+            });
+            return '';
+          }
+          return `mkdir: cannot create directory '${dirName}'`;
+        }
+
+        case 'cp': {
+          if (args.length < 2) return 'cp: missing destination file operand';
+          const source = resolvePath(args[0]);
+          let dest = args[1].endsWith('/') ? args[1] : args[1];
+          const sourceNode = getNode(source);
+
+          if (!sourceNode) return `cp: cannot stat '${args[0]}': No such file or directory`;
+          if (sourceNode.type === 'directory' && !args.includes('-r')) {
+            return `cp: -r not specified; omitting directory '${args[0]}'`;
+          }
+
+          // Simplified copy
+          const destPath = resolvePath(dest.replace(/\/$/, ''));
+          const destNode = getNode(destPath);
+
+          if (destNode && destNode.type === 'directory') {
+            setFileSystem((prev) => {
+              const newFs = JSON.parse(JSON.stringify(prev));
+              const parts = destPath.split('/').filter(Boolean);
+              let current = newFs;
+              for (const part of parts) {
+                current = current.children[part];
+              }
+              current.children[sourceNode.name] = JSON.parse(JSON.stringify(sourceNode));
+              return newFs;
+            });
+            return '';
+          }
+          return '';
+        }
+
+        case 'mv': {
+          if (args.length < 2) return 'mv: missing destination file operand';
+          const source = resolvePath(args[0]);
+          const sourceNode = getNode(source);
+
+          if (!sourceNode) return `mv: cannot stat '${args[0]}': No such file or directory`;
+
+          const destPath = resolvePath(args[1].replace(/\/$/, ''));
+          const destNode = getNode(destPath);
+
+          // Get source parent
+          const sourceParts = source.split('/').filter(Boolean);
+          const sourceFileName = sourceParts.pop();
+          const sourceParentPath = '/' + sourceParts.join('/');
+
+          if (destNode && destNode.type === 'directory') {
+            setFileSystem((prev) => {
+              const newFs = JSON.parse(JSON.stringify(prev));
+              // Add to destination
+              const destParts = destPath.split('/').filter(Boolean);
+              let destCurrent = newFs;
+              for (const part of destParts) {
+                destCurrent = destCurrent.children[part];
+              }
+              destCurrent.children[sourceNode.name] = JSON.parse(JSON.stringify(sourceNode));
+
+              // Remove from source parent
+              let srcParent = newFs;
+              for (const part of sourceParts) {
+                srcParent = srcParent.children[part];
+              }
+              delete srcParent.children[sourceFileName!];
+
+              return newFs;
+            });
+            return '';
+          }
+          return '';
+        }
+
+        case 'rm': {
+          const recursive = args.includes('-r') || args.includes('-rf');
+          const target = args.find((a) => !a.startsWith('-'));
+
+          if (!target) return 'rm: missing operand';
+
+          const resolved = resolvePath(target.replace(/\/$/, ''));
+          const node = getNode(resolved);
+
+          if (!node) return `rm: cannot remove '${target}': No such file or directory`;
+          if (node.type === 'directory' && !recursive) {
+            return `rm: cannot remove '${target}': Is a directory`;
+          }
+
+          const parts = resolved.split('/').filter(Boolean);
+          const fileName = parts.pop();
+          const parentPath = '/' + parts.join('/');
+
+          setFileSystem((prev) => {
+            const newFs = JSON.parse(JSON.stringify(prev));
+            let parent = newFs;
+            for (const part of parts) {
+              parent = parent.children[part];
+            }
+            delete parent.children[fileName!];
+            return newFs;
+          });
+          return '';
+        }
+
+        case 'head':
+        case 'tail': {
+          // -n 5, -n5 and -5 all set the line count.
+          const { count, operands, invalid } = parseLineCount(args);
+          if (invalid !== undefined) return `${command}: invalid number of lines: '${invalid}'`;
+          const file = operands[0];
+
+          if (!file) return `${command}: missing file operand`;
+          const resolved = resolvePath(file);
+          const node = getNode(resolved);
+
+          if (!node) return `${command}: cannot open '${file}': No such file or directory`;
+          if (node.type === 'directory')
+            return `${command}: error reading '${file}': Is a directory`;
+
+          return takeLines(node.content || '', count, command === 'tail').replace(/\n$/, '');
+        }
+
+        case 'grep': {
+          const ignoreCase = args.includes('-i');
+          const [pattern, file] = args.filter((a) => !a.startsWith('-')).map(unquote);
+
+          if (!pattern) return 'grep: missing pattern';
+          if (!file) return 'grep: missing file operand';
+
+          const resolved = resolvePath(file);
+          const node = getNode(resolved);
+
+          if (!node) return `grep: ${file}: No such file or directory`;
+          if (node.type === 'directory') return `grep: ${file}: Is a directory`;
+
+          // A basic regular expression, case sensitive unless -i is given.
+          try {
+            return grepText(node.content || '', pattern, ignoreCase).replace(/\n$/, '');
+          } catch (error) {
+            return `grep: ${(error as Error).message}`;
+          }
+        }
+
+        case 'wc': {
+          const countLines = args.includes('-l') || args.includes('--lines');
+          const countWords = args.includes('-w') || args.includes('--words');
+          // With < the shell opens the file, so wc reads stdin and prints no name.
+          const fromStdin = args.includes('<');
+          const file = fromStdin
+            ? args[args.indexOf('<') + 1]
+            : args.find((a) => !a.startsWith('-'));
+
+          if (!file) return 'wc: missing file operand';
+          const resolved = resolvePath(file);
+          const node = getNode(resolved);
+
+          if (!node) return `wc: ${file}: No such file or directory`;
+          if (node.type === 'directory') return `wc: ${file}: Is a directory`;
+
+          // wc -l counts newline characters, so a last line without one is not counted.
+          const { lines, words, chars } = wcCounts(node.content || '');
+          const name = fromStdin ? '' : ` ${file}`;
+
+          if (countLines) return `${lines}${name}`;
+          if (countWords) return `${words}${name}`;
+          return `${lines} ${words} ${chars}${name}`;
+        }
+
+        case 'find': {
+          const nameFlag = args.indexOf('-name');
+          const pattern = nameFlag !== -1 ? args[nameFlag + 1]?.replace(/"/g, '') : null;
+          const startPath = args[0] === '.' ? currentPath : resolvePath(args[0] || '.');
+
+          const results: string[] = [];
+
+          const search = (node: FileSystemNode, path: string) => {
+            if (pattern) {
+              const regex = new RegExp('^' + pattern.replace('*', '.*') + '$');
+              if (regex.test(node.name)) {
+                results.push(path);
+              }
+            } else {
+              results.push(path);
+            }
+            if (node.type === 'directory' && node.children) {
+              Object.entries(node.children).forEach(([name, child]) => {
+                search(child, `${path}/${name}`);
+              });
+            }
+          };
+
+          const startNode = getNode(startPath);
+          if (startNode) {
+            search(startNode, '.');
+          }
+
+          return results.join('\n');
+        }
+
+        case 'chmod': {
+          const mode = args[0];
+          const file = args[1];
+
+          if (!mode || !file) return 'chmod: missing operand';
+          const resolved = resolvePath(file);
+          const node = getNode(resolved);
+
+          if (!node) return `chmod: cannot access '${file}': No such file or directory`;
+
+          // Update permissions (simplified)
+          const parts = resolved.split('/').filter(Boolean);
+          const fileName = parts.pop();
+
+          setFileSystem((prev) => {
+            const newFs = JSON.parse(JSON.stringify(prev));
+            let parent = newFs;
+            for (const part of parts) {
+              parent = parent.children[part];
+            }
+
+            // Simple permission update based on numeric mode
+            if (/^\d{3}$/.test(mode)) {
+              const perms = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx'];
+              const [u, g, o] = mode.split('').map(Number);
+              const prefix = parent.children[fileName!].type === 'directory' ? 'd' : '-';
+              parent.children[fileName!].permissions = prefix + perms[u] + perms[g] + perms[o];
+            } else if (mode.includes('o-w')) {
+              const current = parent.children[fileName!].permissions || '-rw-rw-rw-';
+              parent.children[fileName!].permissions = current.slice(0, -2) + 'r-';
+            } else if (mode.includes('a+rw') || mode.includes('ugo+rw')) {
+              const prefix = parent.children[fileName!].type === 'directory' ? 'd' : '-';
+              parent.children[fileName!].permissions = prefix + 'rw-rw-rw-';
+            }
+
+            return newFs;
+          });
+          return '';
+        }
+
+        case 'whoami':
+          return 'user';
+
+        case 'hostname':
+          return 'linux-tutorial';
+
+        case 'df': {
+          if (args.includes('-h') || args.includes('-H') || args.includes('--human-readable')) {
+            return `Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        50G   12G   35G  26% /
+tmpfs           2.0G     0  2.0G   0% /dev/shm
+/dev/sda2       100G   45G   50G  48% /home`;
+          }
+          return `Filesystem     1K-blocks     Used Available Use% Mounted on
+/dev/sda1       52428800 12582912  36700160  26% /
+tmpfs            2097152        0   2097152   0% /dev/shm
+/dev/sda2      104857600 47185920  52428800  48% /home`;
+        }
+
+        case 'free': {
+          if (args.includes('-h') || args.includes('-m') || args.includes('--human')) {
+            return `              total        used        free      shared  buff/cache   available
+Mem:          7.8Gi       2.1Gi       3.5Gi       256Mi       2.2Gi       5.2Gi
+Swap:         2.0Gi          0B       2.0Gi`;
+          }
+          return `              total        used        free      shared  buff/cache   available
+Mem:        8169472     2202624     3670016      262144     2296832     5439488
+Swap:       2097152           0     2097152`;
+        }
+
+        case 'env':
+        case 'printenv': {
+          const varName = args[0];
+          const envVars: Record<string, string> = {
+            USER: 'user',
+            HOME: '/home/user',
+            PATH: '/usr/local/bin:/usr/bin:/bin',
+            SHELL: '/bin/bash',
+            TERM: 'xterm-256color',
+            LANG: 'en_US.UTF-8',
+            PWD: currentPath,
+          };
+
+          if (varName) {
+            return envVars[varName] || '';
+          }
+
+          return Object.entries(envVars)
+            .map(([k, v]) => `${k}=${v}`)
+            .join('\n');
+        }
+
+        case 'echo': {
+          const text = args.join(' ').replace(/"/g, '').replace(/'/g, '');
+
+          // Handle variable expansion
+          const expanded = text.replace(/\$([A-Z_]+)/g, (_, varName) => {
+            const vars: Record<string, string> = {
+              PATH: '/usr/local/bin:/usr/bin:/bin',
+              HOME: '/home/user',
+              USER: 'user',
+              PWD: currentPath,
+            };
+            return vars[varName] || '';
+          });
+
+          // Handle redirection
+          const redirectIndex = args.indexOf('>');
+          const appendIndex = args.indexOf('>>');
+
+          if (appendIndex !== -1) {
+            const content = args
+              .slice(0, appendIndex)
+              .join(' ')
+              .replace(/"/g, '')
+              .replace(/'/g, '');
+            const fileName = args[appendIndex + 1];
+            const resolved = resolvePath(fileName);
+            const node = getNode(resolved);
+
+            if (node && node.type === 'file') {
+              const parts = resolved.split('/').filter(Boolean);
+              const fName = parts.pop();
+
+              setFileSystem((prev) => {
+                const newFs = JSON.parse(JSON.stringify(prev));
+                let parent = newFs;
+                for (const part of parts) {
+                  parent = parent.children[part];
+                }
+                parent.children[fName!].content =
+                  (parent.children[fName!].content || '') + content + '\n';
+                parent.children[fName!].size = parent.children[fName!].content.length;
+                return newFs;
+              });
+            }
+            return '';
+          } else if (redirectIndex !== -1) {
+            const content = args
+              .slice(0, redirectIndex)
+              .join(' ')
+              .replace(/"/g, '')
+              .replace(/'/g, '');
+            const fileName = args[redirectIndex + 1];
+
+            const parts = currentPath.split('/').filter(Boolean);
+
+            setFileSystem((prev) => {
+              const newFs = JSON.parse(JSON.stringify(prev));
+              let parent = newFs;
+              for (const part of parts) {
+                parent = parent.children[part];
+              }
+              parent.children[fileName] = {
+                type: 'file',
+                name: fileName,
+                content: content + '\n',
+                permissions: '-rw-r--r--',
+                owner: 'user',
+                size: content.length + 1,
+              };
+              return newFs;
+            });
+            return '';
+          }
+
+          return expanded;
+        }
+
+        case 'help':
+          return `Available commands:
+  pwd     - Print working directory
+  ls      - List directory contents
+  cd      - Change directory
+  cat     - Display file contents
+  touch   - Create empty file
+  mkdir   - Create directory
+  cp      - Copy files
+  mv      - Move/rename files
+  rm      - Remove files
+  head    - Display first lines
+  tail    - Display last lines
+  grep    - Search for patterns
+  wc      - Word/line count
+  find    - Find files
+  chmod   - Change permissions
+  whoami  - Display current user
+  hostname - Display hostname
+  df      - Disk free space
+  free    - Memory usage
+  env     - Environment variables
+  echo    - Print text
+  clear   - Clear terminal`;
+
+        default:
+          return `${command}: command not found`;
+      }
+    },
+    [currentPath, fileSystem, getNode, resolvePath]
+  );
+
+  // Handle pipe commands. Text moves between commands as real bytes: every
+  // output line ends in a newline, and cat passes the file through unchanged.
+  const executePipedCommand = useCallback(
+    (cmd: string): string => {
+      const pipes = cmd.split('|').map((c) => c.trim());
+
+      let output = '';
+      for (let i = 0; i < pipes.length; i++) {
+        const pipeCmd = pipes[i];
+        const parts = pipeCmd.split(/\s+/);
+        const pipedCommand = parts[0];
+        const pipedArgs = parts.slice(1);
+
+        if (i === 0) {
+          const node =
+            pipedCommand === 'cat' && pipedArgs[0] ? getNode(resolvePath(pipedArgs[0])) : null;
+          if (node?.type === 'file') {
+            output = node.content || '';
+          } else {
+            output = executeCommand(pipeCmd);
+            // ls prints one name per line when its output goes to a pipe.
+            if (pipedCommand === 'ls' && !/\s-\w*l/.test(pipeCmd)) {
+              output = output.split('  ').join('\n');
+            }
+            if (output && !output.endsWith('\n')) output += '\n';
+          }
+          continue;
+        }
+
+        switch (pipedCommand) {
+          case 'grep': {
+            const ignoreCase = pipedArgs.includes('-i');
+            const pattern = pipedArgs.find((a) => !a.startsWith('-'));
+            if (pattern) {
+              try {
+                output = grepText(output, unquote(pattern), ignoreCase);
+              } catch (error) {
+                return `grep: ${(error as Error).message}`;
+              }
+            }
+            break;
+          }
+          case 'wc': {
+            const { lines, words, chars } = wcCounts(output);
+            if (pipedArgs.includes('-l')) output = `${lines}\n`;
+            else if (pipedArgs.includes('-w')) output = `${words}\n`;
+            else output = `${lines} ${words} ${chars}\n`;
+            break;
+          }
+          case 'head':
+          case 'tail': {
+            const { count, invalid } = parseLineCount(pipedArgs);
+            if (invalid !== undefined)
+              return `${pipedCommand}: invalid number of lines: '${invalid}'`;
+            output = takeLines(output, count, pipedCommand === 'tail');
+            break;
+          }
+          default:
+            break;
+        }
+      }
+
+      return output.replace(/\n$/, '');
+    },
+    [executeCommand, getNode, resolvePath]
+  );
+
+  // Run a command through the shared simulator hook; `clear` is signalled
+  // via the clear flag, piped input goes through executePipedCommand.
+  const execute = useCallback(
+    (cmd: string): ExecuteResult => {
+      const trimmed = cmd.trim();
+      const command = trimmed.split(/\s+/)[0];
+
+      if (command === 'clear') {
+        return { output: '', clear: true };
+      }
+
+      return {
+        output: trimmed.includes('|') ? executePipedCommand(trimmed) : executeCommand(trimmed),
+        type: 'output',
+      };
+    },
+    [executeCommand, executePipedCommand]
+  );
+
+  // Reset domain state (lesson progress is reset by the hook)
+  const onReset = useCallback(() => {
+    setCurrentPath('/home/user');
+    setFileSystem(createInitialFileSystem());
+  }, []);
+
+  const prompt = shellPrompt(currentPath);
+  const lab = useTerminalSimulator({
+    lessons: LESSONS,
+    execute,
+    matches: (cmd, command) => commandMatches(cmd, command.expectedCommand),
+    successMessage: (command) => `✓ ${command.explanation}`,
+    prompt,
+    onReset,
+    // SimComplete signals Opsville, on the render that completes the last command.
+    signalOnComplete: false,
+    autoFocus: false,
+  });
+  const {
+    currentCommand,
+    terminalHistory,
+    setTerminalHistory,
+    inputValue,
+    setInputValue,
+    inputRef,
+    submitCommand,
+    handleKeyDown: baseHandleKeyDown,
+  } = lab;
+  const ui = useSimLab(lab);
+
+  // Filesystem-aware Tab completion; every other key delegates to the hook
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      // Tab - autocomplete. With nothing to complete, Tab moves focus on (no keyboard trap).
+      if (e.key === 'Tab') {
+        const parts = inputValue.trimStart().split(/\s+/);
+        const isTypingCommand = parts.length === 1;
+        const partialInput = parts[parts.length - 1] || '';
+
+        // Available commands
+        const AVAILABLE_COMMANDS = [
+          'pwd',
+          'ls',
+          'cd',
+          'cat',
+          'touch',
+          'mkdir',
+          'cp',
+          'mv',
+          'rm',
+          'head',
+          'tail',
+          'grep',
+          'wc',
+          'find',
+          'chmod',
+          'whoami',
+          'hostname',
+          'df',
+          'free',
+          'env',
+          'printenv',
+          'echo',
+          'clear',
+          'help',
+        ];
+
+        if (isTypingCommand) {
+          // Autocomplete command
+          const matches = AVAILABLE_COMMANDS.filter((cmd) =>
+            cmd.startsWith(partialInput.toLowerCase())
+          );
+          if (matches.length === 0) return;
+          e.preventDefault();
+
+          if (matches.length === 1) {
+            setInputValue(matches[0] + ' ');
+          } else if (matches.length > 1) {
+            // Show available completions
+            setTerminalHistory((prev) => [
+              ...prev,
+              { type: 'input', content: inputValue, timestamp: new Date(), prompt },
+              { type: 'output', content: matches.join('  '), timestamp: new Date() },
+            ]);
+          }
+        } else {
+          // Autocomplete path/file
+          const prefix = parts.slice(0, -1).join(' ');
+          let dirPath = currentPath;
+          let searchPrefix = partialInput;
+
+          // Handle path with directory component
+          if (partialInput.includes('/')) {
+            const lastSlash = partialInput.lastIndexOf('/');
+            const pathPart = partialInput.slice(0, lastSlash) || '/';
+            searchPrefix = partialInput.slice(lastSlash + 1);
+
+            // Resolve the directory path
+            if (pathPart.startsWith('/')) {
+              dirPath = pathPart;
+            } else if (pathPart.startsWith('~')) {
+              dirPath = `/home/user${pathPart.slice(1)}`;
+            } else {
+              const pathParts = currentPath.split('/').filter(Boolean);
+              const inputParts = pathPart.split('/').filter(Boolean);
+              for (const part of inputParts) {
+                if (part === '..') {
+                  pathParts.pop();
+                } else if (part !== '.') {
+                  pathParts.push(part);
+                }
+              }
+              dirPath = '/' + pathParts.join('/');
+            }
+          }
+
+          // Get directory contents
+          const node = getNode(dirPath);
+          if (node && node.type === 'directory' && node.children) {
+            const matches = Object.keys(node.children)
+              .filter((name) => name.startsWith(searchPrefix))
+              .map((name) => {
+                const child = node.children![name];
+                return child.type === 'directory' ? name + '/' : name;
+              });
+            if (matches.length === 0) return;
+            e.preventDefault();
+
+            if (matches.length === 1) {
+              // Reconstruct the path
+              let completedPath = matches[0];
+              if (partialInput.includes('/')) {
+                const lastSlash = partialInput.lastIndexOf('/');
+                completedPath = partialInput.slice(0, lastSlash + 1) + matches[0];
+              }
+              setInputValue(prefix + ' ' + completedPath);
+            } else if (matches.length > 1) {
+              // Find common prefix for partial completion
+              let commonPrefix = matches[0];
+              for (const match of matches) {
+                while (!match.startsWith(commonPrefix)) {
+                  commonPrefix = commonPrefix.slice(0, -1);
+                }
+              }
+
+              if (commonPrefix.length > searchPrefix.length) {
+                // Complete to common prefix
+                let completedPath = commonPrefix;
+                if (partialInput.includes('/')) {
+                  const lastSlash = partialInput.lastIndexOf('/');
+                  completedPath = partialInput.slice(0, lastSlash + 1) + commonPrefix;
+                }
+                setInputValue(prefix + ' ' + completedPath);
+              } else {
+                // Show available completions
+                setTerminalHistory((prev) => [
+                  ...prev,
+                  { type: 'input', content: inputValue, timestamp: new Date(), prompt },
+                  { type: 'output', content: matches.join('  '), timestamp: new Date() },
+                ]);
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      baseHandleKeyDown(e);
+    },
+    [baseHandleKeyDown, currentPath, getNode, inputValue, prompt, setInputValue, setTerminalHistory]
+  );
+
+  const expected = currentCommand
+    ? Array.isArray(currentCommand.expectedCommand)
+      ? currentCommand.expectedCommand[0]
+      : currentCommand.expectedCommand
+    : undefined;
+
+  return (
+    <SimFrame>
+      <SimLabTop title="Learn Linux" icon={Terminal} lessons={LESSONS} lab={lab} ui={ui} />
+
+      {ui.showComplete ? (
+        <SimComplete
+          title="Lab complete"
+          summary="You moved around the file system, made and read files, searched them, set permissions, checked the system and joined commands with pipes and redirects."
+          stats={labStats(lab, LESSONS, ui, { showMe: true })}
+          actions={
+            <Button type="button" variant="outline" onClick={ui.keepExploring}>
+              Keep exploring
+            </Button>
+          }
+          onPlayAgain={ui.startOver}
+          playAgainLabel="Start over"
+        />
+      ) : (
+        <SimLabMain
+          lessons={LESSONS}
+          lab={lab}
+          ui={ui}
+          task={currentCommand?.instruction}
+          hint={currentCommand?.hint}
+          showMe={expected}
+          terminal={
+            <SimTerminal
+              label={`user@linux-tutorial:${currentPath}`}
+              lines={labLines(terminalHistory, [
+                { type: 'success', content: 'Welcome to the Linux Terminal Tutorial!' },
+                {
+                  type: 'muted',
+                  content: 'Type "help" for available commands, or follow the current step.',
+                },
+              ])}
+              prompt={prompt}
+              value={inputValue}
+              onChange={setInputValue}
+              onSubmit={submitCommand}
+              onKeyDown={handleKeyDown}
+              inputRef={inputRef}
+              autoFocus
+              inline
+              heightClassName={LAB_SHELL_HEIGHT}
+            />
+          }
+          panels={
+            <SimLabPanel title="Quick reference" icon={ListChecks}>
+              <dl className="grid grid-cols-2 gap-1.5 text-sm">
+                {QUICK_REFERENCE.map(([command, label]) => (
+                  <div key={command} className="rounded-md bg-muted/50 px-2 py-1.5">
+                    <dt className="font-mono text-xs font-semibold">{command}</dt>
+                    <dd className="text-xs text-muted-foreground">{label}</dd>
+                  </div>
+                ))}
+              </dl>
+            </SimLabPanel>
+          }
+        />
+      )}
+    </SimFrame>
+  );
+}

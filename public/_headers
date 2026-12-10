@@ -1,0 +1,58 @@
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https:; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; connect-src 'self' https:; frame-src 'self' https://giscus.app https://challenges.cloudflare.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://smtpfa.st
+
+/sw.js
+  Cache-Control: no-cache
+
+/404.html
+  Content-Type: text/html; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Allow games to be embedded on external sites via the /embed route
+# Remove the global CSP before applying the embed-specific policy.
+/games/*/embed
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https:; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; connect-src 'self' https:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self'
+
+# The site-wide object-src 'none' can stop a browser's built-in PDF viewer.
+/books/the-devops-survival-guide-sample.pdf
+  ! Content-Security-Policy
+
+# opsville:start
+# Opsville, the game at /opsville/. Built in The-DevOps-Daily/opsville and
+# copied here by its `npm run release:site`; edit site/headers.txt there.
+# The game needs its own CSP: it frames /games/*/embed ('self'), loads GA,
+# sends sponsor beacons to go.devops-daily.com and syncs signed-in players'
+# saves with learning.devops-daily.com.
+/opsville/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://go.devops-daily.com https://learning.devops-daily.com wss://live.devops-daily.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cloudflareinsights.com; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'
+
+/opsville/assets/index-*
+  Cache-Control: public, max-age=31536000, immutable
+
+/opsville/assets/art/*
+  Cache-Control: public, max-age=3600
+
+/opsville/assets/sponsors/*
+  Cache-Control: public, max-age=3600
+
+/opsville/assets/house/*
+  Cache-Control: public, max-age=3600
+
+/opsville/maps/*
+  Cache-Control: no-cache
+
+/opsville/sponsors.json
+  Cache-Control: no-cache
+
+/opsville/version.json
+  Cache-Control: no-cache
+# opsville:end

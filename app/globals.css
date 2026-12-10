@@ -1,0 +1,1270 @@
+@import 'tailwindcss';
+
+@config "../tailwind.config.ts";
+
+/* Radix scroll lock (react-remove-scroll-bar) sets this on <body>. Nothing here
+   reads it, and as an inherited variable it made every element restyle when a
+   dialog or select opened and closed. */
+@property --removed-body-scroll-bar-size {
+  syntax: '*';
+  inherits: false;
+}
+
+/* Accessibility: Visible focus indicators */
+@layer base {
+  /* Enhanced focus styles for keyboard navigation */
+  *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Remove outline on mouse click, keep for keyboard */
+  *:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Interactive elements should have clear focus states */
+  a:focus-visible,
+  button:focus-visible,
+  [role='button']:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/*
+  THEME COLOR SYSTEM
+  ------------------
+  The brand/UI color is driven entirely by `--primary`. To change the site's
+  primary color, edit `--primary` (and its dark-mode counterpart below) here
+  and nothing else — every brand surface uses `bg-primary`, `text-primary`,
+  `from-primary`, or `border-primary` and will update automatically.
+
+  Rules for future changes:
+  - NEVER hardcode `bg-blue-500`, `text-purple-600`, `from-pink-*`, etc. for
+    brand surfaces (buttons, hero accents, links, badges). Always use `primary`.
+  - Gradients on brand surfaces use `from-primary to-primary/60` or similar
+    single-hue variants, not multi-color rainbows.
+  - Semantic colors stay as semantic Tailwind classes:
+      `bg-red-*`    → destructive / errors
+      `bg-green-*`  → success
+      `bg-amber-*`  → warnings (may overlap primary — use `bg-yellow-*` instead)
+      `bg-emerald-*`/`bg-violet-*` → tier/category coding (Junior / Senior badges, etc.)
+  - Terminal accents (`text-green-500` for `$` prompts) stay as-is — they represent
+    actual terminal output, not brand.
+*/
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    /* Brand color — change here to rebrand the entire site */
+    --primary: 32 95% 44%;
+    /* Dark text on amber: white on this primary is 3.15:1, below the 4.5:1
+       AA minimum; this is 6.1:1, the same text colour as dark mode. */
+    --primary-foreground: 240 10% 6%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 32 95% 44%;
+    --radius: 0.375rem;
+
+    /* Simulator feedback (components/games/sim/tones.ts). The base colour is
+       for borders, tints and fills; -foreground is status text, 800 shades
+       here and 300 shades in dark mode, so it passes AA on its own tint.
+       Warnings are yellow, so they never look like the amber primary. */
+    --correct: 160 84% 39%;
+    --correct-foreground: 163 88% 20%;
+    --partial: 45 93% 47%;
+    --partial-foreground: 32 81% 29%;
+    --wrong: 0 84% 60%;
+    --wrong-foreground: 0 70% 35%;
+    --info: 199 89% 48%;
+    --info-foreground: 201 90% 27%;
+    --hint: var(--primary);
+    --hint-foreground: var(--foreground);
+
+    /* Terminals, logs and editors stay dark in both themes, with the same
+       values in .dark. Inside them use these, not bg-background or
+       text-muted-foreground, which turn light in light mode. */
+    --terminal: 0 0% 9%;
+    --terminal-bar: 0 0% 15%;
+    --terminal-border: 0 0% 20%;
+    --terminal-foreground: 240 5% 84%;
+    --terminal-muted: 240 5% 65%;
+    --terminal-input: 240 5% 96%;
+    --terminal-prompt: 158 64% 52%;
+    --terminal-success: 158 64% 52%;
+    --terminal-error: 0 91% 71%;
+    --terminal-warning: 53 98% 63%;
+  }
+
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    /* Brand color (dark mode) — typically a lighter variant of the light-mode primary */
+    --primary: 38 92% 55%;
+    --primary-foreground: 240 10% 6%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 38 92% 55%;
+
+    --correct-foreground: 156 72% 67%;
+    --partial-foreground: 53 98% 63%;
+    --wrong-foreground: 0 94% 82%;
+    --info-foreground: 199 95% 74%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* The open mobile menu (components/header.tsx) covers the cookie banner; hide
+   it so Tab cannot reach it there. It comes back when the menu closes. */
+body[data-mobile-menu='open'] [data-cookie-banner] {
+  display: none;
+}
+
+/* Signed in or not, before the learning app answers (components/header/account-button.tsx):
+   an inline script in the page head sets html[data-signed-in] from the dd_s cookie. */
+html[data-signed-in] .account-out-hint,
+html:not([data-signed-in]) .account-in-hint {
+  display: none !important;
+}
+
+/* Simulator pages (components/games/sim-focus.tsx) open as a landing page.
+   Start, or the inline script in the page head for a #play link, sets
+   html[data-sim-focus]: the site chrome and the landing page (data-sim-chrome)
+   are hidden, not removed, so the server HTML stays the same, and the game
+   shows full screen. :has() keeps the chrome on any page that has no
+   simulator shell. The shell sets the sizes the sim kit reads: the focus bar
+   stands in for the site header. */
+[data-sim-focus-bar] {
+  display: none;
+}
+html:not([data-sim-focus]) [data-sim-play] {
+  display: none;
+}
+html[data-sim-focus]:has([data-sim-shell]) [data-site-header],
+html[data-sim-focus]:has([data-sim-shell]) [data-site-footer],
+html[data-sim-focus] [data-sim-shell] [data-sim-chrome] {
+  display: none !important;
+}
+html[data-sim-focus] [data-sim-focus-bar] {
+  display: flex;
+}
+html[data-sim-focus] [data-sim-shell] {
+  --site-header-h: 2.75rem;
+  --site-header-visible: 2.75rem;
+  --sim-embed-top: 0.5rem;
+  max-width: none;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+html[data-sim-focus] [data-sim-shell-inner] {
+  max-width: none;
+}
+/* A scroll area in a simulator (data-sim-scroll) hands the wheel back to the
+   page at its ends (in an embed, say), so a page never gets stuck on it. In
+   play mode the simulator is the page, so its scroll areas keep the scroll. */
+html[data-sim-focus] [data-sim-shell] [data-sim-scroll] {
+  overscroll-behavior: contain;
+}
+
+/* Terminal CRT-style cursor blink — sharp on/off, not a soft pulse */
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.animate-cursor-blink {
+  animation: cursor-blink 1.06s steps(2, jump-none) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-cursor-blink {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* Bit, the mascot (components/bit.tsx). Timings follow the Pro app's mascot:
+   a slow bob at rest, one hop on a pass, one shake on a fail. Parts are
+   targeted by class; transform-box keeps each part turning on its own centre. */
+@keyframes bit-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes bit-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes bit-led {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes bit-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+  70% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes bit-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-3deg);
+  }
+  75% {
+    transform: translateX(3px) rotate(3deg);
+  }
+}
+@keyframes bit-celebrate {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+  75% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+@keyframes bit-float {
+  0% {
+    transform: translate(0, 2px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(2px, -3px);
+    opacity: 0;
+  }
+}
+@keyframes bit-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(16deg);
+  }
+  75% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes bit-flip {
+  0%,
+  40% {
+    transform: rotate(0);
+  }
+  60%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+.bit-anim .bit-eyes,
+.bit-anim .bit-spark,
+.bit-anim .bit-hourglass {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bit-anim.bit-idle,
+.bit-anim.bit-lost,
+.bit-anim.bit-unplugged,
+.bit-anim.bit-scratch,
+.bit-anim.bit-wave,
+.bit-anim.bit-typing {
+  animation: bit-bob 2.6s ease-in-out infinite;
+}
+.bit-anim .bit-eyes {
+  animation: bit-blink 4s infinite;
+}
+.bit-anim.bit-running .bit-led {
+  animation: bit-led 0.8s steps(1) infinite;
+}
+.bit-anim.bit-passed {
+  animation: bit-hop 0.6s ease-out 1;
+}
+.bit-anim.bit-failed {
+  animation: bit-shake 0.5s ease-in-out 1;
+}
+.bit-anim.bit-celebrate {
+  animation: bit-celebrate 1s ease-in-out 3;
+}
+.bit-anim .bit-z {
+  animation: bit-float 2.4s ease-in-out infinite;
+}
+.bit-anim .bit-arm {
+  transform-origin: 39px 28px;
+  animation: bit-wave 1.2s ease-in-out 3;
+}
+.bit-anim .bit-keys rect:nth-child(odd) {
+  animation: bit-led 0.4s steps(1) infinite;
+}
+.bit-anim .bit-keys rect:nth-child(even) {
+  animation: bit-led 0.4s steps(1) 0.2s infinite;
+}
+.bit-anim .bit-spark {
+  animation: bit-blink 1s ease-in-out infinite;
+}
+.bit-anim .bit-hourglass {
+  animation: bit-flip 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bit-anim,
+  .bit-anim * {
+    animation: none !important;
+  }
+}
+
+/* Site logo (components/ui/logo.tsx): on hover or keyboard focus the ">" steps
+   right and the "_" cursor blinks twice, then rests. The translate is in SVG
+   user units, about 1.5px at header size. */
+@keyframes site-logo-cursor-blink {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+.site-logo-chevron {
+  transition: transform 150ms ease-out;
+}
+.site-logo:hover .site-logo-chevron,
+.site-logo:focus-visible .site-logo-chevron {
+  transform: translateX(1.25px);
+}
+.site-logo:hover .site-logo-cursor,
+.site-logo:focus-visible .site-logo-cursor {
+  animation: site-logo-cursor-blink 0.6s step-end 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-logo-chevron {
+    transition: none;
+  }
+  .site-logo:hover .site-logo-chevron,
+  .site-logo:focus-visible .site-logo-chevron {
+    transform: none;
+  }
+  .site-logo:hover .site-logo-cursor,
+  .site-logo:focus-visible .site-logo-cursor {
+    animation: none;
+  }
+}
+
+/* Syntax Highlighting for Light Mode */
+.hljs {
+  @apply bg-muted text-foreground;
+}
+
+.hljs-comment,
+.hljs-quote {
+  @apply text-zinc-600 italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-addition {
+  @apply text-blue-600;
+}
+
+.hljs-number,
+.hljs-string,
+.hljs-meta .hljs-meta-string,
+.hljs-literal,
+.hljs-doctag,
+.hljs-regexp {
+  @apply text-green-800;
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class {
+  @apply text-purple-600 font-semibold;
+}
+
+.hljs-attribute,
+.hljs-attr,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-class .hljs-title,
+.hljs-type {
+  @apply text-orange-700;
+}
+
+.hljs-symbol,
+.hljs-bullet,
+.hljs-subst,
+.hljs-meta,
+.hljs-link {
+  @apply text-red-700;
+}
+
+.hljs-built_in,
+.hljs-deletion {
+  @apply text-cyan-700;
+}
+
+.hljs-emphasis {
+  @apply italic;
+}
+
+.hljs-strong {
+  @apply font-bold;
+}
+
+/* Syntax Highlighting for Dark Mode */
+.dark .hljs {
+  @apply bg-muted text-foreground;
+}
+
+.dark .hljs-comment,
+.dark .hljs-quote {
+  @apply text-muted-foreground italic;
+}
+
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-addition {
+  @apply text-blue-400;
+}
+
+.dark .hljs-number,
+.dark .hljs-string,
+.dark .hljs-meta .hljs-meta-string,
+.dark .hljs-literal,
+.dark .hljs-doctag,
+.dark .hljs-regexp {
+  @apply text-green-400;
+}
+
+.dark .hljs-title,
+.dark .hljs-section,
+.dark .hljs-name,
+.dark .hljs-selector-id,
+.dark .hljs-selector-class {
+  @apply text-purple-400 font-semibold;
+}
+
+.dark .hljs-attribute,
+.dark .hljs-attr,
+.dark .hljs-variable,
+.dark .hljs-template-variable,
+.dark .hljs-class .hljs-title,
+.dark .hljs-type {
+  @apply text-orange-400;
+}
+
+.dark .hljs-symbol,
+.dark .hljs-bullet,
+.dark .hljs-subst,
+.dark .hljs-meta,
+.dark .hljs-link {
+  @apply text-red-400;
+}
+
+.dark .hljs-built_in,
+.dark .hljs-deletion {
+  @apply text-cyan-400;
+}
+
+.dark .hljs-emphasis {
+  @apply italic;
+}
+
+.dark .hljs-strong {
+  @apply font-bold;
+}
+
+.prose {
+  @apply max-w-none;
+}
+
+.prose a {
+  @apply text-primary hover:text-primary/80 transition-colors;
+}
+
+.prose h1 {
+  @apply text-4xl font-bold tracking-tight lg:text-4xl;
+}
+
+.prose h2 {
+  @apply text-3xl font-semibold tracking-tight mt-10 first:mt-0;
+}
+
+.prose h3 {
+  @apply text-2xl font-semibold tracking-tight;
+}
+
+.prose h4 {
+  @apply text-lg font-semibold tracking-tight;
+}
+
+/* Code blocks */
+.prose pre {
+  @apply bg-muted/50 backdrop-blur-xs p-0 rounded-lg overflow-hidden border border-border/50 shadow-xs;
+  position: relative;
+}
+
+.prose pre code {
+  @apply block p-4 text-xs sm:text-sm font-mono overflow-x-auto;
+  /* Better mobile readability: smaller font prevents horizontal overflow on narrow screens */
+}
+
+/* Code blocks are focusable for keyboard scrolling; <pre> clips an outside outline. */
+.prose pre code:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: -2px;
+}
+
+/* Code block wrapper */
+.code-block-wrapper {
+  @apply relative my-6;
+}
+
+/* Copy button container */
+.copy-button-container {
+  @apply absolute top-0 right-0 z-10;
+}
+
+/* Long words in running text (env var names like
+ * ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION, long hashes) have no break
+ * points and made posts scroll sideways on phones. break-word only breaks a
+ * word when it would not fit on its own line, so normal text is unchanged. */
+.prose {
+  overflow-wrap: break-word;
+}
+
+/* Inline code */
+.prose :not(pre) > code {
+  @apply bg-muted px-1.5 py-0.5 rounded-md text-sm font-mono text-primary;
+  /* Long inline tokens like t.m-kosche.com:443/api/public/otel/v1/traces or
+   * karpenter.sh/capacity-type=on-demand:NoSchedule have no spaces to break on
+   * and push the line wider than the column on narrow viewports, causing
+   * the whole post to scroll horizontally. anywhere lets the browser break
+   * at any character when nothing else fits. */
+  overflow-wrap: anywhere;
+}
+
+/* Tailwind Typography adds visible backticks through pseudo-elements by
+ * default. The rounded inline-code treatment already supplies the visual
+ * boundary, so keep the Markdown delimiters out of the rendered text. */
+.prose code::before,
+.prose code::after {
+  content: none !important;
+}
+
+/* Inline links — same story as inline code. A raw URL used as link text
+ * (citations, footnotes, "see also" links) has no spaces, so without an
+ * explicit break opportunity the anchor pushes the row wider than the
+ * column on narrow viewports and the page scrolls horizontally. */
+.prose a {
+  overflow-wrap: anywhere;
+}
+
+/* Code block line numbers (optional) */
+.prose pre code .hljs-ln-numbers {
+  @apply text-muted-foreground pr-4 select-none;
+}
+
+/* Language indicator */
+.prose pre[data-language]::before {
+  content: attr(data-language);
+  @apply absolute top-3 left-4 text-xs text-muted-foreground font-medium uppercase tracking-wider;
+}
+
+/* Add padding when language indicator is present */
+.prose pre[data-language] code {
+  @apply pt-10;
+}
+
+/* Code block hover effect */
+.prose pre:hover {
+  @apply border-border;
+}
+
+/* Custom scrollbar for code blocks */
+.prose pre code::-webkit-scrollbar {
+  @apply h-2;
+}
+
+.prose pre code::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+.prose pre code::-webkit-scrollbar-thumb {
+  @apply bg-border/50 rounded;
+}
+
+.prose pre code::-webkit-scrollbar-thumb:hover {
+  @apply bg-border;
+}
+
+.prose img {
+  @apply rounded-lg border border-border;
+}
+
+.prose video {
+  @apply h-auto w-full rounded-lg border border-border bg-black;
+}
+
+/* A post can ship two cuts of one animation: a 16:10 landscape video for wide
+   screens and a portrait one for phones. Both are capped so the whole frame
+   fits on the screen. Only posts that use these classes are affected. */
+.prose video.post-video-wide {
+  max-width: min(100%, calc(85vh * 1.6));
+  margin-inline: auto;
+}
+
+.prose video.post-video-tall {
+  display: none;
+  max-width: min(100%, calc(85vh * 0.69));
+  margin-inline: auto;
+}
+
+@media (max-width: 640px) {
+  .prose video.post-video-wide {
+    display: none;
+  }
+
+  .prose video.post-video-tall {
+    display: block;
+  }
+}
+
+.prose blockquote {
+  @apply border-l-4 border-border pl-4 italic;
+}
+
+.prose ul {
+  @apply list-disc pl-6;
+}
+
+.prose ol {
+  @apply list-decimal pl-6;
+}
+
+.prose table {
+  @apply w-full border-collapse;
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose thead {
+  @apply bg-muted;
+}
+
+.prose th,
+.prose td {
+  @apply border border-border p-2 text-left;
+}
+
+@keyframes bounce-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(10deg);
+  }
+}
+
+@keyframes gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-bounce-slow {
+  animation: bounce-slow 3s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient 6s ease infinite;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-3000 {
+  animation-delay: 3s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+.animation-delay-1000 {
+  animation-delay: 1s;
+}
+
+/* Grid background pattern */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+@keyframes highlight {
+  0% {
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0);
+  }
+}
+
+/* Smooth scroll behavior */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Heading hover styles */
+.prose h1:target,
+.prose h2:target,
+.prose h3:target,
+.prose h4:target,
+.prose h5:target,
+.prose h6:target {
+  animation: highlight 2s ease-out;
+  box-shadow: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.prose h1 a,
+.prose h2 a,
+.prose h3 a,
+.prose h4 a,
+.prose h5 a,
+.prose h6 a {
+  @apply text-inherit no-underline;
+}
+
+/* Copy button animation */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-in {
+  animation: fade-in 0.2s ease-out;
+}
+
+/* DevOps Survival Guide animations */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes gradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-gradient {
+  animation: gradient 8s ease infinite;
+}
+
+.animation-delay-1000 {
+  animation-delay: 1000ms;
+}
+
+/* Advent of DevOps Animations */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-100px) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(300%);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.6s ease-out;
+}
+
+.animate-fall {
+  animation: fall linear infinite;
+}
+
+.delay-100 {
+  animation-delay: 100ms;
+}
+
+.delay-200 {
+  animation-delay: 200ms;
+}
+
+.delay-300 {
+  animation-delay: 300ms;
+}
+
+.delay-500 {
+  animation-delay: 500ms;
+}
+
+.delay-1000 {
+  animation-delay: 1000ms;
+}
+
+/* Flashcard 3D flip animation */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Post callouts / admonitions  (:::note :::tip :::warning :::important) */
+/* Rendered by the marked callout extension in lib/markdown.ts.         */
+/* ------------------------------------------------------------------ */
+.post-callout {
+  display: flex;
+  gap: 0.8rem;
+  margin: 1.6rem 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.85rem;
+  background: hsl(var(--muted) / 0.3);
+}
+.post-callout__icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.05rem;
+  border-radius: 0.6rem;
+}
+.post-callout__icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.post-callout__content {
+  min-width: 0;
+  flex: 1;
+}
+.post-callout__label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+.post-callout__body {
+  color: hsl(var(--foreground) / 0.9);
+}
+.post-callout__body > :first-child {
+  margin-top: 0;
+}
+.post-callout__body > :last-child {
+  margin-bottom: 0;
+}
+/* inline code inside callouts: drop the Tailwind-typography backtick quotes */
+.post-callout code::before,
+.post-callout code::after {
+  content: '' !important;
+}
+
+.post-callout--note,
+.post-callout--info {
+  border-color: rgb(59 130 246 / 0.3);
+  background: rgb(59 130 246 / 0.055);
+}
+.post-callout--note .post-callout__icon,
+.post-callout--info .post-callout__icon {
+  background: rgb(59 130 246 / 0.14);
+  color: #3b82f6;
+}
+.post-callout--note .post-callout__label,
+.post-callout--info .post-callout__label {
+  color: #1d4ed8;
+}
+
+.post-callout--tip {
+  border-color: rgb(16 185 129 / 0.3);
+  background: rgb(16 185 129 / 0.055);
+}
+.post-callout--tip .post-callout__icon {
+  background: rgb(16 185 129 / 0.14);
+  color: #10b981;
+}
+.post-callout--tip .post-callout__label {
+  color: #047857;
+}
+
+.post-callout--warning {
+  border-color: rgb(245 158 11 / 0.34);
+  background: rgb(245 158 11 / 0.06);
+}
+.post-callout--warning .post-callout__icon {
+  background: rgb(245 158 11 / 0.16);
+  color: #d97706;
+}
+.post-callout--warning .post-callout__label {
+  color: #b45309;
+}
+
+.post-callout--important {
+  border-color: rgb(239 68 68 / 0.3);
+  background: rgb(239 68 68 / 0.055);
+}
+.post-callout--important .post-callout__icon {
+  background: rgb(239 68 68 / 0.14);
+  color: #ef4444;
+}
+.post-callout--important .post-callout__label {
+  color: #b91c1c;
+}
+
+.dark .post-callout--note .post-callout__label,
+.dark .post-callout--info .post-callout__label {
+  color: #3b82f6;
+}
+.dark .post-callout--tip .post-callout__label {
+  color: #10b981;
+}
+.dark .post-callout--warning .post-callout__icon,
+.dark .post-callout--warning .post-callout__label {
+  color: #fbbf24;
+}
+.dark .post-callout--important .post-callout__icon,
+.dark .post-callout--important .post-callout__label {
+  color: #f87171;
+}
+
+/* Tabs code panel: no stray margin (CodeBlockWrapper is skipped via data-processed) */
+.post-tabs pre {
+  margin: 0 !important;
+}
+
+/* Post list cards (components/posts-list.tsx). /posts renders every post, so
+   each card uses these short classes instead of repeating long utility lists. */
+@layer components {
+  .post-card {
+    @apply flex flex-col md:flex-row gap-6 p-6 bg-card rounded-lg border border-border hover:border-primary/50 hover:shadow-md transition-all;
+    /* Lets the browser skip layout and paint for cards outside the viewport.
+       The cards stay in the HTML, in find-in-page and for screen readers.
+       The sizes are median card heights (316px phone, 188px desktop) minus
+       the 50px of padding and border; "auto" then remembers real heights. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 266px;
+    @media (width >= 48rem) {
+      contain-intrinsic-size: auto 138px;
+    }
+  }
+  .post-card-badge {
+    @apply inline-flex items-center rounded-full border border-transparent px-2.5 py-0.5 text-xs font-semibold transition-colors bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+  .post-card-meta {
+    @apply flex items-center text-sm text-muted-foreground;
+  }
+  .post-card-time {
+    @apply flex items-center;
+  }
+  .post-card-title {
+    @apply mt-2 text-xl font-semibold group-hover:text-primary transition-colors;
+  }
+  .post-card-excerpt {
+    @apply mt-2 text-muted-foreground;
+  }
+  /* Lucide's calendar and clock icons, drawn in the text color by CSS so the
+     cards carry no SVG markup. */
+  .post-card-meta::before,
+  .post-card-time::before {
+    content: '';
+    @apply mr-1 h-4 w-4 shrink-0 bg-current;
+    mask: var(--post-card-icon) center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+  .post-card-meta::before {
+    --post-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v3'/%3E%3Cpath d='M16 2v3'/%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3C/svg%3E");
+  }
+  .post-card-time::before {
+    --post-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
+  }
+}
+
+/* Quiz cards (components/games/quiz-manager.tsx). /quizzes shows every quiz,
+   and a theme switch or an open filter menu restyles every element on the
+   page, so the cards use short classes and draw Lucide's small icons with CSS
+   instead of SVG elements. */
+@layer components {
+  .quiz-card {
+    @apply flex h-full flex-col overflow-hidden rounded-lg border border-border/50 bg-card text-card-foreground shadow-sm transition-all duration-300 hover:shadow-lg;
+    /* Lets the browser skip style, layout and paint for cards outside the
+       viewport. They stay in the HTML, in find-in-page and for screen readers.
+       416px is the most common card height (418px) minus the border. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 416px;
+  }
+  .quiz-card-header {
+    @apply flex flex-col space-y-1.5 px-6 pt-10 pb-4;
+  }
+  .quiz-card-category {
+    @apply inline-flex items-center rounded-full border bg-background/50 px-2.5 py-0.5 text-xs font-semibold text-foreground transition-colors;
+  }
+  .quiz-card-title {
+    @apply line-clamp-2 text-xl font-semibold tracking-tight transition-colors group-hover:text-primary;
+  }
+  .quiz-card-body {
+    @apply flex grow flex-col justify-between p-6 pt-0;
+  }
+  .quiz-card-level {
+    @apply flex w-fit items-center rounded-full border border-transparent bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground capitalize transition-colors hover:bg-secondary/80;
+  }
+  .quiz-card-meta {
+    @apply flex items-center gap-1;
+  }
+  .quiz-card-start {
+    @apply flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary bg-linear-to-r px-4 py-2 text-sm font-medium whitespace-nowrap text-white shadow-md ring-offset-background transition-all hover:bg-primary/90 hover:opacity-90 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none;
+  }
+  .quiz-card-meta::before,
+  .quiz-card-start::before,
+  .quiz-card-start::after {
+    content: '';
+    @apply h-4 w-4 shrink-0 bg-current;
+    mask: var(--quiz-card-icon) center / contain no-repeat;
+    /* Keep the fill in forced colors, in the link's forced text colour. */
+    forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
+  }
+  .quiz-card-questions::before {
+    --quiz-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v16'/%3E%3Cpath d='M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z'/%3E%3C/svg%3E");
+  }
+  .quiz-card-points::before {
+    --quiz-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/%3E%3C/svg%3E");
+  }
+  .quiz-card-time::before {
+    --quiz-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
+  }
+  .quiz-card-start::before {
+    --quiz-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z'/%3E%3C/svg%3E");
+  }
+  .quiz-card-start::after {
+    --quiz-card-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E");
+    @apply transition-transform;
+  }
+  @media (hover: hover) {
+    .group:hover .quiz-card-start::after {
+      translate: calc(var(--spacing) * 1) 0;
+    }
+  }
+}
+
+/* Index hero art (components/hero-art.tsx): a soft amber glow behind the
+   line drawing, softer in light mode. */
+.hero-art::before {
+  content: '';
+  position: absolute;
+  inset: 6% 4%;
+  background: radial-gradient(closest-side, hsl(var(--primary) / 0.09), transparent);
+}
+.dark .hero-art::before {
+  background: radial-gradient(closest-side, hsl(var(--primary) / 0.16), transparent);
+}
+
+/* The /flashcards sample card turns over in 3D. With reduced motion the faces
+   swap without the turn. */
+.hero-flip-inner {
+  transform-style: preserve-3d;
+}
+.hero-flip-face {
+  backface-visibility: hidden;
+}
+.hero-flip-back {
+  transform: rotateY(180deg);
+}
+.hero-flip[aria-pressed='true'] .hero-flip-inner {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-flip-inner {
+    transition: transform 500ms cubic-bezier(0.4, 0.2, 0.2, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-flip[aria-pressed='true'] .hero-flip-inner,
+  .hero-flip-back {
+    transform: none;
+  }
+  .hero-flip[aria-pressed='true'] .hero-flip-front,
+  .hero-flip[aria-pressed='false'] .hero-flip-back {
+    visibility: hidden;
+  }
+}
